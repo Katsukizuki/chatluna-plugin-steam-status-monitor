@@ -1,0 +1,2011 @@
+{
+  "source": "astrbot_plugin_steam_status_monitor 4.15.0",
+  "zipSha256": "93be3f582ab817443aede9773b24bb6a55a28e934a0a333bdff56423b8964164",
+  "sourceFiles": [
+    "src/domain/monitoring/session.py",
+    "src/domain/monitoring/polling.py",
+    "src/domain/monitoring/presence.py",
+    "src/domain/monitoring/game_filter.py",
+    "src/domain/ranking/push_scopes.py",
+    "src/shared/utils/quiet_hours.py",
+    "src/shared/config_policy.py",
+    "src/application/services/owned_games.py"
+  ],
+  "timeUnit": "seconds",
+  "cases": [
+    {
+      "id": "game-switch",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": "570"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "570",
+              "started_at": 1180,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1180_570"
+            },
+            "events": [
+              {
+                "kind": "closed",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "closed",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": 1180,
+                  "closed_at": 1180,
+                  "duration_min": 2.0,
+                  "session_id": "1060_730"
+                }
+              },
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "570",
+                  "started_at": 1180,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1180_570"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-deadline",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1359,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1360,
+          "snapshot": {
+            "gameid": "0"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "closed",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": 1180,
+              "closed_at": 1360,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "closed",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "closed",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": 1180,
+                  "closed_at": 1360,
+                  "duration_min": 2.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1361,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "closed",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": 1180,
+              "closed_at": 1360,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-resume179",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1359,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "fluctuation",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-resume180",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": ""
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1360,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "fluctuation",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-resume181",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": "0"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1361,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1361,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1361_730"
+            },
+            "events": [
+              {
+                "kind": "closed",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "closed",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": 1180,
+                  "closed_at": 1361,
+                  "duration_min": 2.0,
+                  "session_id": "1060_730"
+                }
+              },
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1361,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1361_730"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-switchPending",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1190,
+          "snapshot": {
+            "gameid": "570"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "570",
+              "started_at": 1190,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1190_570"
+            },
+            "events": [
+              {
+                "kind": "closed",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "closed",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": 1180,
+                  "closed_at": 1190,
+                  "duration_min": 2.0,
+                  "session_id": "1060_730"
+                }
+              },
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "570",
+                  "started_at": 1190,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1190_570"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-tickThenReturn",
+      "function": "apply",
+      "sid": "76561198000000001",
+      "group_id": "Demo_A_1",
+      "steps": [
+        {
+          "now": 1000,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": null,
+            "events": []
+          }
+        },
+        {
+          "now": 1060,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1120,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1180,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "confirming_exit",
+              "group_id": "Demo_A_1",
+              "exit_deadline": 1360,
+              "exited_at": 1180,
+              "closed_at": null,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": []
+          }
+        },
+        {
+          "now": 1360,
+          "snapshot": {
+            "gameid": null
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1060,
+              "state": "closed",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": 1180,
+              "closed_at": 1360,
+              "duration_min": 2.0,
+              "session_id": "1060_730"
+            },
+            "events": [
+              {
+                "kind": "closed",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1060,
+                  "state": "closed",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": 1180,
+                  "closed_at": 1360,
+                  "duration_min": 2.0,
+                  "session_id": "1060_730"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "now": 1360,
+          "snapshot": {
+            "gameid": "730"
+          },
+          "expected": {
+            "state": {
+              "sid": "76561198000000001",
+              "gameid": "730",
+              "started_at": 1360,
+              "state": "playing",
+              "group_id": "Demo_A_1",
+              "exit_deadline": null,
+              "exited_at": null,
+              "closed_at": null,
+              "duration_min": 0.0,
+              "session_id": "1360_730"
+            },
+            "events": [
+              {
+                "kind": "started",
+                "session": {
+                  "sid": "76561198000000001",
+                  "gameid": "730",
+                  "started_at": 1360,
+                  "state": "playing",
+                  "group_id": "Demo_A_1",
+                  "exit_deadline": null,
+                  "exited_at": null,
+                  "closed_at": null,
+                  "duration_min": 0.0,
+                  "session_id": "1360_730"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "poll-1",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": "570",
+        "personastate": 0,
+        "lastlogoff": null,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        60,
+        "1分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-2",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 1,
+        "lastlogoff": null,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        180,
+        "3分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-3",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": null,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        1800,
+        "30分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-4",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": "570",
+        "personastate": 1,
+        "lastlogoff": null,
+        "fixed_interval": 30,
+        "intervals": null
+      },
+      "expected": [
+        30,
+        "固定30秒轮询"
+      ]
+    },
+    {
+      "id": "poll-5",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799999250,
+        "fixed_interval": 0,
+        "intervals": [
+          1,
+          7,
+          9,
+          13,
+          21,
+          31
+        ]
+      },
+      "expected": [
+        540,
+        "9分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-6",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 1,
+        "lastlogoff": null,
+        "fixed_interval": 0,
+        "intervals": [
+          1,
+          2
+        ]
+      },
+      "expected": [
+        180,
+        "3分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-7",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799999280,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        180,
+        "3分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-8",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799999279,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        300,
+        "5分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-9",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799989200,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        300,
+        "5分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-10",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799989199,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        600,
+        "10分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-11",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799913600,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        600,
+        "10分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-12",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799913599,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        1200,
+        "20分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-13",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799827200,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        1200,
+        "20分钟轮询"
+      ]
+    },
+    {
+      "id": "poll-14",
+      "function": "calculate_poll_schedule",
+      "args": [],
+      "kwargs": {
+        "now": 1800000000,
+        "gameid": null,
+        "personastate": 0,
+        "lastlogoff": 1799827199,
+        "fixed_interval": 0,
+        "intervals": null
+      },
+      "expected": [
+        1800,
+        "30分钟轮询"
+      ]
+    },
+    {
+      "id": "presence-1",
+      "function": "is_online",
+      "args": [
+        null
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-2",
+      "function": "is_online",
+      "args": [
+        {}
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-3",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": 0
+        }
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "presence-4",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": 1
+        }
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "presence-5",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": 6
+        }
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "presence-6",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": 7
+        }
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-7",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": -1
+        }
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-8",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": "1"
+        }
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-9",
+      "function": "is_online",
+      "args": [
+        {
+          "personastate": true
+        }
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "presence-10",
+      "function": "is_online",
+      "args": [
+        {
+          "gameid": "570",
+          "personastate": 0
+        }
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "presence-11",
+      "function": "is_online",
+      "args": [
+        {
+          "gameid": "0",
+          "personastate": 0
+        }
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "presence-12",
+      "function": "is_online",
+      "args": [
+        {
+          "gameid": 730
+        }
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "quiet-parse-1",
+      "function": "parse_quiet_hours",
+      "args": [
+        "0,0"
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "quiet-parse-2",
+      "function": "parse_quiet_hours",
+      "args": [
+        "23,8"
+      ],
+      "kwargs": {},
+      "expected": [
+        23,
+        8
+      ]
+    },
+    {
+      "id": "quiet-parse-3",
+      "function": "parse_quiet_hours",
+      "args": [
+        "0，8"
+      ],
+      "kwargs": {},
+      "expected": [
+        0,
+        8
+      ]
+    },
+    {
+      "id": "quiet-parse-4",
+      "function": "parse_quiet_hours",
+      "args": [
+        "8,24"
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "quiet-parse-5",
+      "function": "parse_quiet_hours",
+      "args": [
+        "abc"
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "quiet-parse-6",
+      "function": "parse_quiet_hours",
+      "args": [
+        "23 5"
+      ],
+      "kwargs": {},
+      "expected": [
+        23,
+        5
+      ]
+    },
+    {
+      "id": "quiet-parse-7",
+      "function": "parse_quiet_hours",
+      "args": [
+        "1,2,3"
+      ],
+      "kwargs": {},
+      "expected": null
+    },
+    {
+      "id": "quiet-hour-0",
+      "function": "hour_in_window",
+      "args": [
+        23,
+        8,
+        0
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "quiet-hour-7",
+      "function": "hour_in_window",
+      "args": [
+        23,
+        8,
+        7
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "quiet-hour-8",
+      "function": "hour_in_window",
+      "args": [
+        23,
+        8,
+        8
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "quiet-hour-22",
+      "function": "hour_in_window",
+      "args": [
+        23,
+        8,
+        22
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "quiet-hour-23",
+      "function": "hour_in_window",
+      "args": [
+        23,
+        8,
+        23
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "filter-45",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "白名单",
+          "game_filter_ids": ""
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-46",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "白名单",
+          "game_filter_ids": "730，0570"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-47",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "白名单",
+          "game_filter_ids": "99"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "filter-48",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "黑名单",
+          "game_filter_ids": ""
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-49",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "黑名单",
+          "game_filter_ids": "730，0570"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": true
+    },
+    {
+      "id": "filter-50",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "黑名单",
+          "game_filter_ids": "99"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-51",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "全部游戏",
+          "game_filter_ids": ""
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-52",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "全部游戏",
+          "game_filter_ids": "730，0570"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "filter-53",
+      "function": "should_skip_game",
+      "args": [
+        {
+          "game_filter_mode": "全部游戏",
+          "game_filter_ids": "99"
+        },
+        "570"
+      ],
+      "kwargs": {},
+      "expected": false
+    },
+    {
+      "id": "appid",
+      "function": "parse_appids",
+      "args": [
+        "000730,570，730 0 4294967295 4294967296 ABC"
+      ],
+      "kwargs": {},
+      "expected": [
+        [
+          "730",
+          "570",
+          "4294967295"
+        ],
+        [
+          "0",
+          "4294967296",
+          "ABC"
+        ]
+      ]
+    },
+    {
+      "id": "channels-1",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "classic",
+          "notify_send_image": true,
+          "enable_presence_image": true,
+          "notify_send_text": true
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "id": "channels-2",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "classic",
+          "notify_send_image": true,
+          "enable_presence_image": true,
+          "notify_send_text": false
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        false,
+        false
+      ]
+    },
+    {
+      "id": "channels-3",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "glass",
+          "notify_send_image": true,
+          "enable_presence_image": true,
+          "notify_send_text": true
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "channels-4",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "glass",
+          "notify_send_image": true,
+          "enable_presence_image": false,
+          "notify_send_text": true
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "id": "channels-5",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "glass",
+          "notify_send_image": true,
+          "enable_presence_image": true,
+          "notify_send_text": false
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        false,
+        true
+      ]
+    },
+    {
+      "id": "channels-6",
+      "function": "presence_channels",
+      "args": [
+        {
+          "image_render_style": "glass",
+          "notify_send_image": false,
+          "enable_presence_image": true,
+          "notify_send_text": false
+        }
+      ],
+      "kwargs": {},
+      "expected": [
+        false,
+        false
+      ]
+    },
+    {
+      "id": "rank-False",
+      "function": "build_rank_push_scopes",
+      "args": [
+        [
+          "123",
+          "123",
+          null,
+          "",
+          " AbCdE_56 "
+        ],
+        false
+      ],
+      "kwargs": {},
+      "expected": [
+        [
+          "123",
+          "123"
+        ],
+        [
+          "AbCdE_56",
+          "AbCdE_56"
+        ]
+      ]
+    },
+    {
+      "id": "rank-True",
+      "function": "build_rank_push_scopes",
+      "args": [
+        [
+          "123",
+          "123",
+          null,
+          "",
+          " AbCdE_56 "
+        ],
+        true
+      ],
+      "kwargs": {},
+      "expected": [
+        [
+          "123",
+          null
+        ],
+        [
+          "AbCdE_56",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "style-1",
+      "function": "resolve_notify_style",
+      "args": [
+        "auto",
+        2,
+        3
+      ],
+      "kwargs": {},
+      "expected": "detailed"
+    },
+    {
+      "id": "style-2",
+      "function": "resolve_notify_style",
+      "args": [
+        "auto",
+        3,
+        3
+      ],
+      "kwargs": {},
+      "expected": "compact"
+    },
+    {
+      "id": "style-3",
+      "function": "resolve_notify_style",
+      "args": [
+        "auto",
+        7,
+        3
+      ],
+      "kwargs": {},
+      "expected": "compact"
+    },
+    {
+      "id": "style-4",
+      "function": "resolve_notify_style",
+      "args": [
+        "detailed",
+        4,
+        3
+      ],
+      "kwargs": {},
+      "expected": "detailed"
+    },
+    {
+      "id": "style-5",
+      "function": "resolve_notify_style",
+      "args": [
+        "compact",
+        1,
+        3
+      ],
+      "kwargs": {},
+      "expected": "compact"
+    },
+    {
+      "id": "pages-1",
+      "function": "paginate_compact_entries",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        8,
+        3
+      ],
+      "kwargs": {},
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        [
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ]
+      ]
+    },
+    {
+      "id": "pages-2",
+      "function": "paginate_compact_entries",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        2,
+        null
+      ],
+      "kwargs": {},
+      "expected": [
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "id": "pages-3",
+      "function": "paginate_compact_entries",
+      "args": [
+        [],
+        8,
+        3
+      ],
+      "kwargs": {},
+      "expected": [
+        []
+      ]
+    }
+  ]
+}

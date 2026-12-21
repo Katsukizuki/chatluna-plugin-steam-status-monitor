@@ -1,0 +1,50 @@
+{
+  "name": "steam-status-monitor-workspace",
+  "private": true,
+  "version": "0.4.0-rc.13",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "migrate": "node --import tsx packages/importer/src/migrate.ts",
+    "preflight": "node --import tsx packages/importer/src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --import tsx --test tests/*.test.ts",
+    "audit:astrbot": "node --import tsx scripts/check-astrbot.ts",
+    "test:p14": "node --import tsx --test tests/p14.test.ts",
+    "test:p13": "npm run build && node --import tsx --test tests/live.test.ts",
+    "p12": "node --import tsx scripts/p12-run.ts",
+    "test:p12": "node --import tsx --test tests/trial.test.ts",
+    "test:ui": "npm run build && node --import tsx scripts/check-ui.ts",
+    "test:package": "npm run pack:local && node scripts/test-package.mjs",
+    "test:installed": "node scripts/test-package.mjs",
+    "test:services": "node --import tsx --test tests/services.test.ts tests/prices.test.ts tests/rollout.test.ts",
+    "test:cards": "node --import tsx --test tests/media.test.ts tests/renderers.test.ts",
+    "test:chatluna": "npm run build && node --import tsx --test --test-name-pattern=Cordis tests/hosts.test.ts",
+    "test:koishi": "npm run build && node --import tsx --test --test-name-pattern=Koishi tests/hosts.test.ts",
+    "test:import": "node --import tsx --test --test-name-pattern=\"P4|D01|D02|D03\" tests/services.test.ts tests/cutover.test.ts",
+    "test:fixtures": "node --import tsx --test tests/fixtures.test.ts",
+    "verify": "npm run typecheck && npm test",
+    "pack:local": "npm run build && npm pack --workspace packages/chatluna --workspace packages/koishi --pack-destination dist && node scripts/check-pack.mjs",
+    "check:handoff": "node --import tsx scripts/check-handoff.ts",
+    "check:public": "node scripts/check-public.mjs"
+  },
+  "devDependencies": {
+    "@koishijs/plugin-auth": "^4.1.7",
+    "@koishijs/plugin-console": "^5.30.11",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.12",
+    "node": "24",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.20.5",
+    "typescript": "~5.9.3",
+    "vue": "^3.5.47"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

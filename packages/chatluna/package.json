@@ -1,0 +1,74 @@
+{
+  "name": "chatluna-steam-status-monitor",
+  "version": "0.4.0-rc.13",
+  "description": "Steam 状态监控与个人游戏库查询（ChatLuna v2）",
+  "type": "module",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "cordis": {
+    "service": {
+      "required": [
+        "model",
+        "database",
+        "koishi",
+        "satori"
+      ],
+      "optional": [
+        "tools",
+        "permissions",
+        "chatluna_webui",
+        "ai"
+      ]
+    }
+  },
+  "main": "lib/index.js",
+  "files": [
+    "lib/index.js",
+    "lib/assets/manifest.json",
+    "lib/assets/abilities.txt",
+    "dist/client.js",
+    "LICENSE",
+    "README.md",
+    "NOTICE.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@chatluna/schema": "2.0.0-alpha.0",
+    "@chatluna/tool": "2.0.0-alpha.0",
+    "@chatluna/ui-server": "2.0.0-alpha.0",
+    "chatluna": "^2.0.0-alpha.0",
+    "cordis": "^4.0.0-rc.12"
+  },
+  "peerDependenciesMeta": {
+    "chatluna": {
+      "optional": true
+    },
+    "@chatluna/ui-server": {
+      "optional": true
+    },
+    "@chatluna/schema": {
+      "optional": true
+    },
+    "@chatluna/tool": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@minatojs/driver-memory": "4.0.0",
+    "cordis": "4.0.0-rc.15",
+    "minato": "4.0.1"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "socks": "^2.8.11",
+    "undici": "^7.30.5"
+  }
+}

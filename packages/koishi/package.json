@@ -1,0 +1,49 @@
+{
+  "name": "koishi-plugin-steam-status-monitor",
+  "version": "0.4.0-rc.13",
+  "main": "lib/index.cjs",
+  "files": [
+    "lib/index.cjs",
+    "lib/assets/manifest.json",
+    "lib/assets/abilities.txt",
+    "dist/index.js",
+    "LICENSE",
+    "README.md",
+    "NOTICE.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "koishi",
+    "plugin",
+    "steam"
+  ],
+  "koishi": {
+    "service": {
+      "required": [
+        "database"
+      ],
+      "optional": [
+        "console"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "koishi": "^4.18.10"
+  },
+  "devDependencies": {
+    "@koishijs/plugin-database-memory": "3.7.0",
+    "@koishijs/plugin-mock": "2.6.6",
+    "koishi": "4.18.11"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "socks": "^2.8.11",
+    "undici": "^7.30.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

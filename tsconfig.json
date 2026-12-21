@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["packages/**/*.ts", "tests/**/*.ts", "scripts/p12-*.ts", "scripts/p14-*.ts", "scripts/check-astrbot.ts", "scripts/check-handoff.ts", "scripts/check-ui.ts", "scripts/p13-settings.ts"],
+  "exclude": ["**/lib", "**/node_modules"]
+}

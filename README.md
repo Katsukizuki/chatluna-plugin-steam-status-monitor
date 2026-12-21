@@ -1,8 +1,11 @@
 # Steam 状态监控 · ChatLuna v2
 
+[![npm 版本](https://img.shields.io/npm/v/chatluna-steam-status-monitor?logo=npm)](https://www.npmjs.com/package/chatluna-steam-status-monitor)
+[![GitHub Release 版本（含预发布）](https://img.shields.io/github/v/release/Katsukizuki/chatluna-steam-status-monitor?include_prereleases&label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases)
+
 在群里用 `/steam list` 看谁正在玩游戏，用 `/steam rank 昨日` 看昨天的游玩时长。管理员可以按群订阅玩家，让机器人在开局、结束、解锁成就或游戏入库时发出提醒。
 
-[下载 0.4.0-rc.13 预发布版](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
+[npm 包主页](https://www.npmjs.com/package/chatluna-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
 
 > [!IMPORTANT]
 > **首次加载前请显式设置 `deliveryMode: "observe"`。** 常规入口省略此项时默认使用 `live`。本版供隔离试用，建议先用独立数据库、模拟机器人和无外网的测试环境。观察模式仍会写库、回复指令，也能访问已配置的外部服务。
@@ -22,10 +25,28 @@
 
 准备 Node.js ≥ 24、ESM 和使用 Cordis 4 的 ChatLuna v2 宿主。宿主须提供 `model`、`database`、`koishi` 和 `satori` 服务。这里的 `koishi` 是宿主命令服务，无需另装 Koishi 版插件。
 
-从 [v0.4.0-rc.13 的 Assets](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) 下载 `chatluna-steam-status-monitor-0.4.0-rc.13.tgz` 和 `SHA256SUMS`。在下载目录用 PowerShell 核对文件名和 SHA-256，结果应与清单及发布说明一致。
+在 ChatLuna 测试应用的根目录安装插件。下列两种方式任选其一。
+
+#### 通过 npm 安装
+
+[chatluna-steam-status-monitor](https://www.npmjs.com/package/chatluna-steam-status-monitor) 的 `latest` 和 `rc` 标签目前都指向预发布版 `0.4.0-rc.13`。直接安装会使用 `latest`。
+
+```sh
+npm install chatluna-steam-status-monitor
+```
+
+如需明确选择候选版，可改用 `npm install chatluna-steam-status-monitor@rc`。要固定到本次发布的版本，请使用以下命令。
+
+```sh
+npm install --save-exact chatluna-steam-status-monitor@0.4.0-rc.13
+```
+
+#### 从 GitHub Release 下载安装
+
+下载 [ChatLuna 安装包（.tgz）](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/download/v0.4.0-rc.13/chatluna-steam-status-monitor-0.4.0-rc.13.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/download/v0.4.0-rc.13/SHA256SUMS)。在下载目录用 PowerShell 计算两个文件的 SHA-256，分别与 [v0.4.0-rc.13 发布说明](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) 中的校验表核对。清单中的文件名和摘要也应与安装包一致。若有差异，请停止安装。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-steam-status-monitor-0.4.0-rc.13.tgz
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-steam-status-monitor-0.4.0-rc.13.tgz, .\SHA256SUMS | Format-List Path,Hash
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
@@ -34,6 +55,8 @@ Get-Content -LiteralPath .\SHA256SUMS
 ```sh
 npm install ./chatluna-steam-status-monitor-0.4.0-rc.13.tgz
 ```
+
+#### 配置并加载插件
 
 使用宿主的外部插件加载器时，按示例设置 `instanceId`、`timeZone` 和 `deliveryMode`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
 

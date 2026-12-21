@@ -1,11 +1,11 @@
 # Steam 状态监控 · ChatLuna v2
 
-[![npm 版本](https://img.shields.io/npm/v/chatluna-steam-status-monitor?logo=npm)](https://www.npmjs.com/package/chatluna-steam-status-monitor)
-[![GitHub Release 版本（含预发布）](https://img.shields.io/github/v/release/Katsukizuki/chatluna-steam-status-monitor?include_prereleases&label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases)
+[![npm 版本](https://img.shields.io/npm/v/chatluna-plugin-steam-status-monitor?logo=npm)](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)
+[![GitHub Release 版本（含预发布）](https://img.shields.io/github/v/release/Katsukizuki/chatluna-plugin-steam-status-monitor?include_prereleases&label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases)
 
 在群里用 `/steam list` 看谁正在玩游戏，用 `/steam rank 昨日` 看昨天的游玩时长。管理员可以按群订阅玩家，让机器人在开局、结束、解锁成就或游戏入库时发出提醒。
 
-[npm 包主页](https://www.npmjs.com/package/chatluna-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
+[npm 包主页](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.13) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
 
 > [!IMPORTANT]
 > **首次加载前请显式设置 `deliveryMode: "observe"`。** 常规入口省略此项时默认使用 `live`。本版供隔离试用，建议先用独立数据库、模拟机器人和无外网的测试环境。观察模式仍会写库、回复指令，也能访问已配置的外部服务。
@@ -29,21 +29,21 @@
 
 #### 通过 npm 安装
 
-[chatluna-steam-status-monitor](https://www.npmjs.com/package/chatluna-steam-status-monitor) 的 `latest` 和 `rc` 标签目前都指向预发布版 `0.4.0-rc.13`。直接安装会使用 `latest`。
+[chatluna-plugin-steam-status-monitor](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) 的 `latest` 和 `rc` 标签目前都指向预发布版 `0.4.0-rc.13`。直接安装会使用 `latest`。
 
 ```sh
-npm install chatluna-steam-status-monitor
+npm install chatluna-plugin-steam-status-monitor
 ```
 
-如需明确选择候选版，可改用 `npm install chatluna-steam-status-monitor@rc`。要固定到本次发布的版本，请使用以下命令。
+如需明确选择候选版，可改用 `npm install chatluna-plugin-steam-status-monitor@rc`。要固定到本次发布的版本，请使用以下命令。
 
 ```sh
-npm install --save-exact chatluna-steam-status-monitor@0.4.0-rc.13
+npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.13
 ```
 
 #### 从 GitHub Release 下载安装
 
-下载 [ChatLuna 安装包（.tgz）](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/download/v0.4.0-rc.13/chatluna-steam-status-monitor-0.4.0-rc.13.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/download/v0.4.0-rc.13/SHA256SUMS)。在下载目录用 PowerShell 计算两个文件的 SHA-256，分别与 [v0.4.0-rc.13 发布说明](https://github.com/Katsukizuki/chatluna-steam-status-monitor/releases/tag/v0.4.0-rc.13) 中的校验表核对。清单中的文件名和摘要也应与安装包一致。若有差异，请停止安装。
+此 Release 发布于 npm 包改名前，附件保留原文件名和包名。下载 [ChatLuna 安装包（.tgz）](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.13/chatluna-steam-status-monitor-0.4.0-rc.13.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.13/SHA256SUMS)。在下载目录用 PowerShell 计算两个文件的 SHA-256，分别与 [v0.4.0-rc.13 发布说明](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.13) 中的校验表核对。清单中的文件名和摘要也应与安装包一致。若有差异，请停止安装。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-steam-status-monitor-0.4.0-rc.13.tgz, .\SHA256SUMS | Format-List Path,Hash
@@ -58,10 +58,12 @@ npm install ./chatluna-steam-status-monitor-0.4.0-rc.13.tgz
 
 #### 配置并加载插件
 
+以下代码以新版 npm 包名为例。若安装的是上面的 GitHub 附件，请将导入路径改为 `chatluna-steam-status-monitor`。从原包迁移到新包时，请同步更新加载器配置和导入路径，避免同时加载两份插件。
+
 使用宿主的外部插件加载器时，按示例设置 `instanceId`、`timeZone` 和 `deliveryMode`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
 
 ```js
-import * as steam from 'chatluna-steam-status-monitor'
+import * as steam from 'chatluna-plugin-steam-status-monitor'
 
 const fiber = ctx.plugin(steam, {
   instanceId: 'trial',

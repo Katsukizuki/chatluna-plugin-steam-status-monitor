@@ -5,7 +5,7 @@
 
 在群里用 `/steam list` 看谁正在玩游戏，用 `/steam rank 昨日` 看昨天的游玩时长。管理员可以按群订阅玩家，让机器人在开局、结束、解锁成就或游戏入库时发出提醒。
 
-[npm 包主页](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.13) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
+[npm 包主页](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
 
 > [!IMPORTANT]
 > **首次加载前请显式设置 `deliveryMode: "observe"`。** 常规入口省略此项时默认使用 `live`。本版供隔离试用，建议先用独立数据库、模拟机器人和无外网的测试环境。观察模式仍会写库、回复指令，也能访问已配置的外部服务。
@@ -29,36 +29,36 @@
 
 #### 通过 npm 安装
 
-[chatluna-plugin-steam-status-monitor](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) 的 `latest` 和 `rc` 标签目前都指向预发布版 `0.4.0-rc.13`。直接安装会使用 `latest`。
+[chatluna-plugin-steam-status-monitor](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) 可按标签或固定版本安装。直接安装使用 `latest`，指定 `@rc` 使用候选标签。两个标签的实际指向以 npm 为准。
 
 ```sh
 npm install chatluna-plugin-steam-status-monitor
 ```
 
-如需明确选择候选版，可改用 `npm install chatluna-plugin-steam-status-monitor@rc`。要固定到本次发布的版本，请使用以下命令。
+如需本页介绍的实例选择功能，请核实安装版本为 `0.4.0-rc.14` 或更高。下列固定版本命令仅在对应版本已发布至 npm 后可用。
 
 ```sh
-npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.13
+npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.14
 ```
 
-#### 从 GitHub Release 下载安装
+#### 从 GitHub Release 或本地安装
 
-此 Release 发布于 npm 包改名前，附件保留原文件名和包名。下载 [ChatLuna 安装包（.tgz）](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.13/chatluna-steam-status-monitor-0.4.0-rc.13.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.13/SHA256SUMS)。在下载目录用 PowerShell 计算两个文件的 SHA-256，分别与 [v0.4.0-rc.13 发布说明](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.13) 中的校验表核对。清单中的文件名和摘要也应与安装包一致。若有差异，请停止安装。
+在 [GitHub Releases](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) 查找同版本预发布，下载 ChatLuna 安装包和 `SHA256SUMS`。若该版本尚未提供附件，可在对应源码目录按下文构建并取用 `dist/` 中的 ChatLuna 安装包。请核对清单里的完整文件名和摘要，在线附件还需与同一版本发布说明中的校验表核对。若有差异，请停止安装。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-steam-status-monitor-0.4.0-rc.13.tgz, .\SHA256SUMS | Format-List Path,Hash
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.14.tgz, .\SHA256SUMS | Format-List Path,Hash
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
 校验通过后，把 `.tgz` 放入 ChatLuna 测试应用的根目录，在该目录运行以下命令。
 
 ```sh
-npm install ./chatluna-steam-status-monitor-0.4.0-rc.13.tgz
+npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.14.tgz
 ```
 
 #### 配置并加载插件
 
-以下代码以新版 npm 包名为例。若安装的是上面的 GitHub 附件，请将导入路径改为 `chatluna-steam-status-monitor`。从原包迁移到新包时，请同步更新加载器配置和导入路径，避免同时加载两份插件。
+rc.13 的历史 GitHub 附件沿用旧包名。升级时核对加载路径，避免同时加载两份插件。保留原数据库、实例 ID、时区、投递阶段和宿主凭据，已有实例请勿直接套用新装示例。
 
 使用宿主的外部插件加载器时，按示例设置 `instanceId`、`timeZone` 和 `deliveryMode`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
 
@@ -73,7 +73,7 @@ const fiber = ctx.plugin(steam, {
 await fiber.await()
 ```
 
-手工解包、运行库版本和外部插件目录见 [ChatLuna 安装说明](packages/chatluna/README.md)。
+手工解包需去掉外层 `package/` 并单独补齐运行依赖。通过外部插件目录加载时，检查实际模块路径，复用宿主的 Cordis，避免覆盖宿主依赖。
 
 ### 2. 在模拟群验证权限
 
@@ -305,7 +305,14 @@ await fiber.await()
 
 ## WebUI 管理页
 
-在 ChatLuna WebUI 打开「Steam 状态监控」（`/steam-monitor`）。需要 `chatluna_webui`、`permissions` 服务，并以至少 3 级权限登录。页面默认连接 `default`，使用上面的示例时，请把右上角的实例改为 `trial` 并点击「刷新」。
+在 ChatLuna WebUI 打开「Steam 状态监控」（`/steam-monitor`）。需要 `chatluna_webui`、`permissions` 服务，并以至少 3 级权限登录。页面顶部会显示运行版本和当前实例 ID。
+
+- **自动识别**　常规入口只有一个可用实例时自动进入。多个实例首次访问时，请在顶部下拉框选择。切换前先保存修改，切换后回到概览，清空前一个实例的筛选、预览和未提交表单。
+- **记住选择**　成功加载后，当前浏览器会在该站点和页面路径下记住实例 ID。共用浏览器的用户会共用此偏好，每次进入仍需重新通过权限检查。禁用本地存储时可正常选择。
+- **直接打开**　例如 `/steam-monitor?instance=trial`。链接优先于浏览器记忆。指定的实例不可用时请重新选择。「刷新」会重新读取列表。若仍无法连接，请核实账号权限、插件状态和前后端版本，升级后可强制刷新浏览器。
+- **保持数据连续**　页面选择只决定接下来访问哪个实例。请勿修改宿主的 `instanceId` 来切换页面。页面仅发现同一 WebUI 下已注册的常规入口。聊天命令和工具仍按宿主作用域注册，多个实例需由宿主隔离命令、工具和机器人路由。
+
+### 管理操作
 
 - 在「群与玩家」管理名单、批量导入和查看联动关系，在「身份绑定」核对或解除绑定。后台新增的群初始停用。常规入口下，添加玩家后请在目标群发送 `/steam on` 核验并开启监控。
 - 在「推送」分别设置各群的监控、成就和昨日榜，切换排行共享范围前先核对接收群。
@@ -356,7 +363,7 @@ await fiber.await()
 <details>
 <summary>从源码构建与验证</summary>
 
-准备 Node.js 24、npm 10 和系统 tar。在仓库根目录执行以下命令，Windows PowerShell 可将 `npm` 换成 `npm.cmd`。
+准备 Node.js 24、npm 10 或 11 和系统 tar。在仓库根目录执行以下命令，Windows PowerShell 可将 `npm` 换成 `npm.cmd`。
 
 ```sh
 npm ci

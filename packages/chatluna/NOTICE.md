@@ -2,7 +2,7 @@
 
 该项目从 [Maoer 的 AstrBot Steam 状态监控插件](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor) 4.15.0 迁移。保留上游 Copyright (c) 2025 Maoer 和随附 MIT 许可。这里的 TypeScript 实现面向 Koishi 与 ChatLuna，增加独立宿主适配、授权、持久队列、迁移和管理界面。接口对照与合成兼容性夹具基于该版本。
 
-## rc.13 分发范围
+## rc.14 分发范围
 
 - 开局短句 `lib/assets/abilities.txt` 由本项目重新编写，按根 MIT 许可分发。头像、无封面背景、状态标记和装饰由本项目的 SVG 绘制代码生成，同样适用 MIT。包内无旧词表、原版图像、截图、商标图档和字体二进制。
 - `lib/assets/manifest.json` 是上游 4.15.0 的字体校验元数据，列有上游地址、文件名、长度和校验值，保留用于已有受管文件校验。字体权利仍由各自权利人持有。默认禁止下载。请使用有许可的系统字体，需要启用下载时先单独核实来源和各字体的使用条件。

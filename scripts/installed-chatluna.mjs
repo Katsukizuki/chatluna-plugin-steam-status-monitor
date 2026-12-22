@@ -1,7 +1,7 @@
 import { Context } from 'cordis'
 import { Database } from 'minato'
 import { MemoryDriver } from '@minatojs/driver-memory'
-import * as plugin from 'chatluna-steam-status-monitor'
+import * as plugin from 'chatluna-plugin-steam-status-monitor'
 import assert from 'node:assert/strict'
 import { checkCommands, checkOpeningImage } from './p9-contract.mjs'
 import { checkTrial } from './p12-contract.mjs'

@@ -4,6 +4,7 @@ import labels from './labels.json'
 import { esc, btn, empty, chip, option, duration, avatar, status } from './ui'
 import { dashboard, gameKey, gantt, heatmap, periods } from './analytics'
 import { rosterView } from './groups'
+import { instancePicker, connectionError } from './instances'
 const choices = { image_render_style:['glass','classic'], game_filter_mode:['全部游戏','白名单','黑名单'],
   owned_games_notify_style:['auto','detailed','compact'], qq_menu_scope:['group','c2c'], qq_official_message_format:['plain','markdown'],
   price_region:['CN','US','JP','KR','RU','UA','TR','HK','TW',''], price_currency:['CNY','JPY','USD','EUR','GBP','KRW','RUB','UAH','TRY','PLN','BRL','INR','HKD','TWD'] }
@@ -16,21 +17,23 @@ function field(key, value = '', title = labels[key]) {
 }
 const tabs = ['概览','群与玩家','身份绑定','推送','设置','QQ 面板','权限与诊断','甘特图','热力图']
 const services = ['steam','itad','sgdb']
-export function mount(parent, send, single = false) {
+export function mount(parent, send, single = false, discover) {
   const root = parent.shadowRoot || parent.attachShadow({mode:'open'})
   root.innerHTML = `<style>${css}</style><header><div class="inner">
     <div class="line"><div class="row"><div class="mark"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M2 17H9L13 6L19 26L23 14H30"/></svg></div>
     <div><small>STEAM MONITOR</small><h1>Steam 状态监控</h1></div></div>
-    <div class="row"><label>实例 <input id="instance" value="default" maxlength="48"></label>${btn('refresh','刷新')}</div></div>
+    <div class="row"><label>实例 ${discover?'<select id="instance" disabled></select>':'<input id="instance" value="default" maxlength="48">'}</label>${btn('refresh','刷新')}</div></div>
+    ${discover?'<small id="instance-info" aria-live="polite"></small>':''}
     <nav>${[0,7,8,1,2,3,4,5,6].map(i=>btn('tab',tabs[i],'',i)).join('')}</nav></div></header>
     <main><div id="health"></div><div id="notice" role="status"></div><div id="content">正在连接管理服务…</div><div id="preview"></div></main>`
   const $ = selector => root.querySelector(selector)
+  const picker = discover && instancePicker($('#instance'), $('#instance-info'), discover)
   const value = key => {
     const el = $('[name="'+key+'"]')
     if(el.type==='number' && (!el.value.trim() || !Number.isInteger(el.valueAsNumber))){el.focus();throw Error((labels[key]||key)+'需要填写整数。')}
     return el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim()
   }
-  let globalRank = false, tab = 0, id = single?'managed_demo':'default', version, list = [], groups = [], fields = [], selected = '', query = '', page = 1, period = 2, stopped = false, busy = false
+  let globalRank = false, tab = 0, id = single?'managed_demo':picker?'':'default', version, list = [], groups = [], fields = [], selected = '', query = '', page = 1, period = 2, stopped = false, busy = false
   let managed=false, heatDays=30, person, chosen, heatData, activityData, timeline, game=[],zoom=1,rankTask
   const rangeArgs=()=>({group:selected,days:periods[period].days,offset:periods[period].offset})
   const notice = (s = '', error = false) => {
@@ -38,9 +41,15 @@ export function mount(parent, send, single = false) {
     $('#notice').className = error ? 'error' : ''
     $('#notice').textContent = s
   }
+  let generation = 0
   const api = async (op, data = {}, save = false) => {
-    const res = await send(id, 'ssm.' + op, { ...data, ...(save ? {version} : {}) })
-    if (stopped) throw Error()
+    const requestGeneration = generation
+    const target = id
+    if (!target || stopped) throw Error('请先选择实例。')
+    let res
+    try { res = await send(target, 'ssm.' + op, { ...data, ...(save ? {version} : {}) }) }
+    catch (error) { throw picker ? Error(connectionError(error)) : error }
+    if (stopped || target !== id || generation !== requestGeneration) throw Error()
     if (res.error) throw Error(res.error)
     if (!save && version && res.version !== version) throw Error('数据已变化，请刷新后重新查看。')
     version = res.version
@@ -199,6 +208,7 @@ export function mount(parent, send, single = false) {
     }
   }
   async function show() {
+    generation++
     version = undefined
     $('#preview').replaceChildren()
     root.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',Number(b.dataset.i)===tab))
@@ -251,9 +261,43 @@ export function mount(parent, send, single = false) {
     await show()
     notice(Array.isArray(result) ? result.map(r=>'第 '+(r.index+1)+' 项 · '+(r.error || r.type)).join('\n') : typeof result==='string'?result:result?.message||'已保存。')
   }
+  async function connect(choice) {
+    generation++
+    const previous = id
+    id = ''
+    version = keyEditor = person = chosen = timeline = heatData = activityData = rankTask = undefined
+    list = []; groups = []; fields = []; game = []
+    selected = query = ''
+    globalRank = false
+    page = zoom = 1
+    period = 2
+    heatDays = 30
+    avatarClock = 0
+    $('#preview').replaceChildren()
+    $('#content').replaceChildren()
+    $('nav').hidden = true
+    let message = ''
+    if (choice) {
+      picker.select(choice)
+      id = choice
+    } else {
+      const result = await picker.refresh(previous)
+      if (stopped) return
+      id = result.id
+      message = result.message
+    }
+    if (!id) return notice(message)
+    if (id !== previous) tab = 0
+    await show()
+    if (stopped) return
+    $('nav').hidden = false
+    picker.remember(id)
+    if (message) notice(message)
+  }
   async function act(action,i,bindingIndex) {
     const item = list[i]
     if (action === 'refresh') {
+      if (picker) return connect()
       const next = $('#instance').value.trim()
       if (!/^[a-zA-Z0-9_-]{1,48}$/.test(next)) throw Error('实例标识无效。')
       id = next
@@ -469,11 +513,12 @@ export function mount(parent, send, single = false) {
   async function run(fn) {
     if (busy || stopped) return
     busy = true
+    picker?.lock(true)
     notice()
     try { await fn() } catch (e) {
       notice(e.message || '无法完成请求，请检查登录、实例与权限。', true)
       if (!stopped && $('#content').textContent==='正在载入…') $('#content').textContent='请刷新重试。'
-    } finally { busy = false }
+    } finally { busy = false; picker?.lock(false) }
   }
   const ctl = new AbortController()
   root.addEventListener('toggle',async e=>{
@@ -494,6 +539,7 @@ export function mount(parent, send, single = false) {
     if (b) run(()=>act(b.dataset.action, Number(b.dataset.i),Number(b.dataset.binding)))
   },{signal:ctl.signal})
   root.addEventListener('change', e=>{
+    if (picker && e.target === $('#instance')) return run(()=>connect(e.target.value))
     if(tab===4)presence()
     if (e.target.name==='group') run(()=>act('filter'))
     if (e.target.name==='heatdays') run(()=>{heatDays=Number(e.target.value);chosen=undefined;return show()})
@@ -502,6 +548,6 @@ export function mount(parent, send, single = false) {
       else game=e.target.value?[e.target.value]:[]
       $('#content').innerHTML=gantt(timeline,groupSelect(true),period,game,zoom)})
   },{signal:ctl.signal})
-  run(show)
+  run(picker ? () => connect() : show)
   return () => { stopped = true; ctl.abort(); root.replaceChildren() }
 }

@@ -16,7 +16,12 @@ nav { margin-top:19px; gap:24px; flex-wrap:nowrap; overflow-x:auto }
 nav button { border:0; border-radius:0; padding:10px 2px 13px; color:#b2c9dc; background:none; border-bottom:3px solid transparent; white-space:nowrap }
 nav button.on,nav button:hover { color:white; border-bottom-color:#6fe7cb; background:none }
 header small { color:#9cd2da; letter-spacing:2px; font-size:11px }
-header input { background:#11283c; border-color:#46627a; width:118px; color:white }
+header input, header select { background:#11283c; border-color:#46627a; width:clamp(125px,24vw,270px); color:white }
+#instance-info { display:block; margin-top:8px; max-width:100%; overflow-wrap:anywhere; letter-spacing:0; font-size:13px }
+header .row { min-width:0; max-width:100% }
+header select:disabled { opacity:1 }
+nav[hidden] { display:none }
+header:has(nav[hidden]) { padding-bottom:20px }
 header .row button { color:#cdfff7; border-color:#48677d; background:#ffffff0d }
 .mark { display:grid; place-items:center; color:#11273b; background:#7ce2c9; border-radius:14px; width:46px; height:46px }
 input,button,select,textarea { font:inherit; color:inherit; max-width:100%; min-height:36px; padding:6px 12px; background:#fff; border:1px solid #cedae3; border-radius:8px }

@@ -1,9 +1,9 @@
-# Steam 状态监控 · Koishi · 0.4.0-rc.13
+# Steam 状态监控 · Koishi · 0.4.0-rc.14
 
 使用 Node.js 24 和 Koishi 4.18.11，peer 范围为 `^4.18.10`。在独立 Koishi 工程安装本地 tgz，先启用支持的数据库驱动。以下命令假设安装包位于当前目录，示例使用文件 SQLite。
 
 ```sh
-npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.13.tgz
+npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.14.tgz
 ```
 
 在已有数据库的宿主中启用 `steam-status-monitor`，或按以下 CommonJS 示例注册一次。
@@ -25,6 +25,6 @@ app.plugin(steam, { instanceId: 'trial', timeZone: 'Asia/Shanghai', deliveryMode
 
 ## 停止和升级
 
-`steam off` 停本群监控并清理相关活动局。`steam rank_on del` 单独取消昨日榜。停止所有业务请在宿主禁用插件并等待卸载。先停写、完成回执对账，备份完整数据库和私有配置，保存旧安装包，核查提交日志为空。版本升级和回退均须使用对应 rc.13 源码内的 `MIGRATION.md` 和 `npm run check:handoff` 对停写备份执行检查。未通过时停止切换。严禁携带活动局或未处置的 queued、sending、uncertain、frozen 记录直接降级。保留和对账新版本增加的数据。切换后以原实例 ID、时区和观察模式单独启动，核对授权、历史、库与排行日期，重启确认无补发。旧数据首次导入另见源码 `docs/migration-cli.md`。
+`steam off` 停本群监控并清理相关活动局。`steam rank_on del` 单独取消昨日榜。停止所有业务请在宿主禁用插件并等待卸载。先停写、完成回执对账，备份完整数据库和私有配置，保存旧安装包，核查提交日志为空。版本升级和回退均须使用对应 rc.14 源码内的 `MIGRATION.md` 和 `npm run check:handoff` 对停写备份执行检查。未通过时停止切换。严禁携带活动局或未处置的 queued、sending、uncertain、frozen 记录直接降级。保留和对账新版本增加的数据。切换后以原实例 ID、时区和观察模式单独启动，核对授权、历史、库与排行日期，重启确认无补发。旧数据首次导入另见源码 `docs/migration-cli.md`。
 
 由 Maoer 的 AstrBot 插件 4.15.0 迁移。许可与素材边界见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE.md)。

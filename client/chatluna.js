@@ -4,7 +4,8 @@ import { mount } from './panel'
 
 function SteamPage() {
   const parent = useRef(null)
-  useEffect(() => mount(parent.current, (id, op, data) => callAction('ssm.admin.' + id, { op, data })), [])
+  useEffect(() => mount(parent.current, (id, op, data) => callAction('ssm.admin.' + id, { op, data }),
+    false, () => callAction('ssm.instances', {})), [])
   return createElement('div', { ref: parent, style: { height: '100%', overflow: 'auto' } })
 }
 export default function apply(ctx) {

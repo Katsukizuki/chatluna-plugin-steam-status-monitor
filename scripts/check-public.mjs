@@ -30,6 +30,13 @@ for(const id of ['chatluna','koishi']) {
   const pkg=JSON.parse(files.get(dir+'/package.json'))
   assert.equal(pkg.version,root.version)
   assert.equal(lock.packages[dir].version,root.version)
+  assert.equal(lock.packages['node_modules/'+pkg.name]?.resolved,dir)
+  if (id==='chatluna') {
+    assert.equal(pkg.name,'chatluna-plugin-steam-status-monitor')
+    const base=pkg.homepage.split('#')[0]+'/blob/main/'
+    assert.equal(files.get(dir+'/README.md').replaceAll(base,''),files.get('README.md'),'Sync the npm README with the repository')
+    assert.ok(files.get('README.md').includes(pkg.name+'@'+pkg.version))
+  }
   assert.equal(pkg.license,'MIT')
   for (const f of ['NOTICE.md','LICENSE']) assert.equal(files.get(dir+'/'+f),files.get(f))
 }

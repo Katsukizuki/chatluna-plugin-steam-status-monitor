@@ -1,6 +1,6 @@
 {
-  "name": "chatluna-steam-status-monitor",
-  "version": "0.4.0-rc.13",
+  "name": "chatluna-plugin-steam-status-monitor",
+  "version": "0.4.0-rc.14",
   "description": "Steam 状态监控与个人游戏库查询（ChatLuna v2）",
   "type": "module",
   "exports": {
@@ -70,5 +70,13 @@
     "fflate": "^0.8.2",
     "socks": "^2.8.11",
     "undici": "^7.30.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor.git"
+  },
+  "homepage": "https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor#readme",
+  "bugs": {
+    "url": "https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/issues"
   }
 }

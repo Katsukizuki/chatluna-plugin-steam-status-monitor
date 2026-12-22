@@ -2,7 +2,7 @@
 
 [项目入口](../README.md) · [离线迁移](migration-cli.md) · [安装与回退](../MIGRATION.md) · [命令契约](../scripts/p9-contract.mjs) · [后台测试](../tests/admin.test.ts)
 
-以下表格记录迁移基线。源行号、默认值和阶段号指上游 4.15.0 的设计对照，当前行为以 [rc.13 说明](../README.md) 和运行时配置为准。常规入口共 40 条命令和 5 个别名。宿主独立提供身份与消息权限，QQ 菜单和真实平台需另行验收。字体下载默认关闭，四项 API 地址未配置时采用内置官方地址。`deliveryMode` 和 `pilotTargets` 属于新增宿主参数。
+以下表格记录迁移基线。源行号、默认值和阶段号指上游 4.15.0 的设计对照，当前行为以 [rc.14 说明](../README.md) 和运行时配置为准。常规入口共 40 条命令和 5 个别名。宿主独立提供身份与消息权限，QQ 菜单和真实平台需另行验收。字体下载默认关闭，四项 API 地址未配置时采用内置官方地址。`deliveryMode` 和 `pilotTargets` 属于新增宿主参数。
 
 ## 1. 指令与事件
 
@@ -92,7 +92,7 @@
 | `notify_quiet_hours` | 通知 | string | `"0,0"` | 即时 | 两整点 0–23，同值关闭，可跨午夜 |
 | `enable_proxy` | 连接 | bool | `false` | 部署 | 重建网络客户与请求池 |
 | `proxy_url` | 连接 | string | `""` | 凭据 | 可含认证信息，HTTP、HTTPS、SOCKS 按运行时验证 |
-| `font_download_enabled` | 字体 | bool | `true` | 部署 | 上游默认开启。rc.13 默认关闭，启用前核对授权 |
+| `font_download_enabled` | 字体 | bool | `true` | 部署 | 上游默认开启。rc.14 默认关闭，启用前核对授权 |
 | `font_pack_url` | 字体 | string | `""` | 部署 | 自定义必须 HTTPS，仍校验清单 |
 | `font_download_timeout_sec` | 字体 | int | `600` | 部署 | 正整数秒，独立于状态请求 |
 | `steam_api_base` | 连接 | string | `""` | 部署 | Web API 基址，空值走官方 |

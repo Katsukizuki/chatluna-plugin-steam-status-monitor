@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
 import { mkdirSync, existsSync } from 'node:fs'
 import { fixture, principal, group, sid } from '../tests/admin-fixture'
+import manifest from '../packages/chatluna/package.json' with { type: 'json' }
 mkdirSync('.temp/previews', { recursive: true })
 const { admin, repo, now, advance, monitor } = await fixture(undefined, 'packages/chatluna/lib')
 let sends=0
@@ -33,15 +34,27 @@ try {
   const errors: string[] = []
   page.on('pageerror',e=>errors.push(e.message))
   page.on('dialog',dialog=>dialog.accept())
-  await page.route('**/*',route=>route.abort())
+  const origin = 'https://console.invalid/steam-monitor'
+  await page.route('**/*',route=>route.request().url().startsWith(origin)
+    ? route.fulfill({contentType:'text/html',body:'<style>body{margin:0}</style><div id="app"></div>'}) : route.abort())
+  let ids = ['lab_private'], failure = '', unavailable = false
+  const calls: string[] = []
+  const alt = await fixture(undefined,'packages/chatluna/lib')
+  await page.exposeFunction('directory', () => {
+    if (failure) throw Error(failure)
+    return { version:manifest.version, instances:ids }
+  })
   await page.exposeFunction('localCall', (instance:string,op:string,data:object) => {
     if (instance==='managed_demo' && op==='health') return { result:{
       manageGroups:true, targets:1, confirmed:0, pending:0, uncertain:0, online:true, active:true, monitor:true,
     } }
-    assert.ok(instance==='default' || instance==='managed_demo')
+    calls.push(instance)
+    if (unavailable) throw Error('no such action: ssm.admin.' + instance)
+    if (instance==='second') return alt.admin.handle(principal,op,data)
+    assert.ok(instance==='lab_private' || instance==='default' || instance==='managed_demo' || instance==='a'.repeat(48))
     return admin.handle(principal,op,data)
   })
-  await page.setContent('<style>body{margin:0}</style><div id="app"></div>')
+  await page.goto(origin)
   // Exercise the shipped ESM adapters with React and Vue. Only the host RPC and
   // route registry are replaced. No browser access to a live host or its data.
   async function open(host: 'chatluna' | 'koishi' | 'live') {
@@ -70,7 +83,7 @@ try {
       define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'browser-test',setup(builder){
         builder.onResolve({filter:/^@(chatluna\/ui-client\/client|koishijs\/client)$/},args=>({path:args.path,namespace:'rpc'}))
         builder.onLoad({filter:/.*/,namespace:'rpc'},()=>({ contents:`
-          export const callAction=(endpoint, {op,data})=>window.localCall(endpoint==='ssm.live.admin'?'managed_demo':endpoint.split('ssm.admin.')[1],op,data)
+          export const callAction=(endpoint, {op,data})=>endpoint==='ssm.instances'?window.directory():window.localCall(endpoint==='ssm.live.admin'?'managed_demo':endpoint.split('ssm.admin.')[1],op,data)
           export const send=(endpoint,op,data)=>window.localCall(endpoint.split('ssm/admin/')[1],op,data)
         ` }))
       }}] })
@@ -161,6 +174,16 @@ try {
     await checkGames()
   }
   await page.getByText('游玩概览').waitFor()
+  const picker = page.locator('#instance')
+  const current = async (id:string) => {
+    await page.getByText('游玩概览').waitFor()
+    assert.equal(await picker.inputValue(),id)
+    assert.match(await page.locator('#instance-info').innerText(),new RegExp('当前实例 '+id+'$'))
+  }
+  await current('lab_private')
+  assert.equal(await picker.isDisabled(),true)
+  assert.ok(!calls.includes('default'))
+  assert.ok((await page.locator('#instance-info').innerText()).includes(manifest.version))
   await page.getByRole('img',{name:'一周游戏时长排行榜'}).waitFor()
   await page.screenshot({path:'.temp/previews/console.png'})
   for(const [name,date] of [['今天','2026-12-14'],['昨天','2026-12-13'],['一个月','2026-11-15'],['一周','2026-12-08']]){
@@ -230,6 +253,82 @@ try {
   await page.screenshot({path:'.temp/previews/qq-mobile.png',fullPage:true})
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
   await checkRegressions('76561197972611433')
+  const reload = async (query='') => {
+    await page.evaluate('window.cleanup()')
+    await page.goto(origin+query)
+    await open('chatluna')
+  }
+  const notified = (pattern:RegExp) => page.locator('#notice').getByText(pattern).waitFor()
+  ids=['second','lab_private']
+  await reload()
+  await current('lab_private')
+  await button('设置').click()
+  await page.locator('[name="retry_times"]').fill('7')
+  await picker.selectOption('second')
+  await current('second')
+  assert.equal(await page.locator('#preview > *').count(),0)
+  await button('设置').click()
+  await page.locator('[name="retry_times"]').fill('2')
+  await button('保存修改').click()
+  await notified(/设置已保存/)
+  assert.equal(alt.monitor.settings().retry_times,2)
+  assert.equal(monitor.settings().retry_times,3)
+  await reload()
+  await current('second')
+  await reload('?instance=lab_private&keep=yes#view')
+  await current('lab_private')
+  await picker.selectOption('second')
+  await current('second')
+  assert.equal(page.url(),origin+'?instance=second&keep=yes#view')
+  await reload('?instance=missing')
+  await notified(/指定的实例不可用/)
+  assert.equal(await picker.inputValue(),'')
+  assert.equal(await page.locator('#content').innerText(),'')
+  assert.ok(!calls.includes('missing'))
+  await picker.selectOption('lab_private')
+  await current('lab_private')
+  ids=['second','a'.repeat(48)]
+  await reload()
+  await notified(/上次使用的实例已不可用/)
+  await page.evaluate(()=>localStorage.clear())
+  await reload()
+  await notified(/检测到多个实例/)
+  await picker.selectOption('a'.repeat(48))
+  await current('a'.repeat(48))
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
+  await page.screenshot({path:'.temp/previews/instances-mobile.png'})
+  ids=['second']
+  await button('刷新').click()
+  await notified(/指定的实例不可用/)
+  await picker.selectOption('second')
+  await current('second')
+  unavailable=true
+  await button('设置').click()
+  await notified(/实例已停用/)
+  assert.doesNotMatch(await page.locator('#notice').innerText(),/ssm\.admin/)
+  unavailable=false
+  ids=[]
+  await button('刷新').click()
+  await notified(/没有可用实例/)
+  for (const [error,pattern] of [['401',/重新登录/],['403',/3 级管理权限/],['no such action: ssm.instances',/无法获取实例列表/]] as const) {
+    failure=error
+    await button('刷新').click()
+    await notified(pattern)
+    assert.equal(await page.locator('#content').innerText(),'')
+  }
+  failure=''
+  ids=['invalid.id']
+  await button('刷新').click()
+  await notified(/格式异常/)
+  ids=['lab_private']
+  await button('刷新').click()
+  await current('lab_private')
+  await notified(/唯一可用实例/)
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}}))
+  await reload()
+  await current('lab_private')
+  assert.ok(!calls.includes('default'))
+  console.log('Instance picker OK: non-default, switch, reload, scoped writes, stale selection, URL, errors, mobile and blocked storage')
   await page.evaluate('window.cleanup()')
   monitor.deps.config.deliveryMode = 'pilot'
   monitor.deps.config.pilotTargets = [group]

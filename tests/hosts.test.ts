@@ -298,6 +298,7 @@ test('Cordis v2 UI contract with simulated SDK entry, authenticated actions and 
   const actions=new Map<string, Function>()
   const entries:string[]=[]
   ctx.provide('chatluna_webui', {
+    entries: {},
     addEntry(files:{bundle:string}) {entries.push(files.bundle)},
     action(id:string, options:{authenticated:boolean}, fn:Function){
       assert.equal(options.authenticated,true)
@@ -308,6 +309,12 @@ test('Cordis v2 UI contract with simulated SDK entry, authenticated actions and 
   await fiber.await()
   await new Promise(resolve=>setImmediate(resolve))
   assert.deepEqual(entries,['../dist/client.js'])
+  const discover=actions.get('ssm.instances')!
+  await assert.rejects(discover({authority:5},{user:'bob'}),/forbidden/)
+  const directory=await discover({},{user:'alice'})
+  assert.deepEqual(directory.instances,['v2ui'])
+  assert.deepEqual(Object.keys(directory).sort(),['instances','version'])
+  assert.match(directory.version,/^\d+\.\d+\.\d+/)
   const admin=actions.get('ssm.admin.v2ui')!
   const op='ssm.settings_get'
   await assert.rejects(admin({op,data:{authority:5}},{user:'bob'}),/forbidden/)

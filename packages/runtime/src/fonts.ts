@@ -52,7 +52,8 @@ export class Fonts {
     if(this.c.font_pack_url!==c.font_pack_url || this.c.font_download_enabled!==c.font_download_enabled)this.autoStarted=false
     this.c=c
   }
-  constructor(private root: string, private spec: Manifest, private c: Config, private request: typeof fetch) {
+  constructor(private root: string, private spec: Manifest, private c: Config, private request: typeof fetch,
+    private bundledFont?: string) {
     this.dir = join(root, spec.zip.sha256)
   }
   private async managed() {
@@ -76,13 +77,28 @@ export class Fonts {
       this.autoStarted = true
       void this.command('download', signal).catch(() => {})
     }
-    return files
+    return files.length || !this.bundledFont ? files : [this.bundledFont]
+  }
+  async waitForInstall(signal: AbortSignal) {
+    signal.throwIfAborted()
+    if (this.active) {
+      let abort!: () => void
+      try {
+        await Promise.race([this.idle(), new Promise<void>((_, reject) => {
+          abort = () => reject(signal.reason)
+          signal.addEventListener('abort', abort, { once: true })
+        })])
+      } finally { signal.removeEventListener('abort', abort) }
+    }
+    signal.throwIfAborted()
+    return this.paths(signal)
   }
   async command(input: string, signal: AbortSignal): Promise<string> {
     if (!input || input === 'status') {
       const files = await this.existing()
       return '受管字体 ' + files.length + '/' + this.spec.files.length + ' · ' +
-        (this.active ? '处理中' : this.c.font_download_enabled ? '允许下载' : '已禁止下载') + (this.failed ? ' · 下载或校验失败' : '') + ' · 缺失时使用系统字体'
+        (this.active ? '处理中' : this.c.font_download_enabled ? '允许下载' : '已禁止下载') + (this.failed ? ' · 下载或校验失败' : '') +
+        (this.bundledFont ? ' · 已内置基础中文字体' : ' · 缺失时使用系统字体')
     }
     if (!['clean', 'download'].includes(input)) throw new UserError('用法 steam fonts [download|clean]')
     if (this.active) throw new UserError('字体任务进行中。')

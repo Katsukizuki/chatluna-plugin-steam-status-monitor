@@ -30,6 +30,7 @@ test('H04 pilot: exact bot identity, no partial links, scope recheck across rend
   const { monitor,repo,now }=await fixture()
   const cmd=new Commands(monitor)
   await cmd.execute(secondary,'push_group',sid)
+  await cmd.execute(secondary,'on')
   const cfg=monitor.deps.config
   const sent:string[]=[]
   monitor.deps.messenger.send=async route=>{sent.push(targetKey(route));return 'sent'}
@@ -67,6 +68,7 @@ test('P06 image-only failure falls back to online once per target, without text 
   Object.assign(cfg,{enable_user_online_notify:true,notify_send_text:false,notify_send_image:true,fixed_poll_interval:60})
   const cmd=new Commands(monitor)
   await cmd.execute(secondary,'push_group',sid)
+  await cmd.execute(secondary,'on')
   let running=false
   monitor.deps.steam.summaries=async()=>[{steamid:sid,personastate:running?1:0,gameid:running?'42':undefined}]
   const images:string[]=[]

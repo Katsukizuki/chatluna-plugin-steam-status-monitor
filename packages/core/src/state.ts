@@ -47,6 +47,7 @@ export interface PlayerRow {
 export interface Card {
   player?: string
   senderAvatar?: string
+  senderQQ?: string
   players?: PlayerRow[]
   clock?: string
   minutes?: number
@@ -57,7 +58,9 @@ export interface Card {
   compact?: boolean
   pageSize?: number
   prices?: { region: string, current?: string, regular?: string, discount?: string,
-    storeLow?: string, other?: string, low?: string, fallback?: boolean }[]
+    storeLow?: string, storeLowDiscount?: string, other?: string, otherDiscount?: string, shop?: string,
+    low?: string, fallback?: boolean,
+    cny?: { currentCents: number, regularCents?: number, converted: boolean } }[]
   page?: number
   pages?: number
   achievements?: { id: string, name: string, description?: string, icon?: string, percent?: number }[]
@@ -199,6 +202,12 @@ export function userKey(r: Route, user: string) {
 export function targets(s: State, sid: string) {
   const primary = s.watch[sid]?.primary
   return primary ? [primary, ...(s.link[sid] || [])] : []
+}
+
+// A shared player is polled once while any verified destination is enabled.
+export function monitored(s: State, sid: string) {
+  return !!s.target[s.watch[sid]?.primary]?.verified && targets(s, sid).some(key =>
+    s.target[key]?.verified && s.target[key].monitor)
 }
 
 export function members(s: State, group?: string) {

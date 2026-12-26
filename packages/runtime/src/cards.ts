@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dailyPower } from './art/power'
 import { calendar } from '../../core/src/rules'
 import type { Card } from '../../core/src/state'
@@ -13,14 +13,30 @@ import type { SteamClient } from './steam'
 
 const source = `
   const { parentPort, workerData } = require('node:worker_threads')
-  const { Resvg } = require(workerData.binary)
-  const font = { fontFiles: workerData.fonts }
-  if (workerData.checkFonts) {
-    const probe = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24"><text x="2" y="18" font-family="MiSans,Noto Sans Hans,Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,sans-serif">游</text></svg>', { font })
-    if (!probe.getBBox()) throw new Error('no usable font')
+  const { readFileSync } = require('node:fs')
+  async function renderer() {
+    const { binary, fonts, fallback } = workerData
+    if (binary) {
+      try {
+        // The JS entry can resolve even when npm omitted the platform binding.
+        return { Resvg: require(binary).Resvg, font: { fontFiles: fonts } }
+      } catch (error) {
+        if (!fallback) throw error
+      }
+    }
+    const { Resvg, initWasm } = require(fallback.module)
+    await initWasm(readFileSync(fallback.wasm))
+    // WASM cannot discover system fonts. Keep one weight per worker to bound memory.
+    return { Resvg, font: { fontBuffers: [readFileSync(fallback.font)] } }
   }
-  const image = new Resvg(workerData.svg, { font }).render().asPng()
-  parentPort.postMessage(image)
+  renderer().then(({ Resvg, font }) => {
+    if (workerData.checkFonts) {
+      const probe = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24"><text x="2" y="18" font-family="MiSans,Noto Sans Hans,Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,sans-serif">游</text></svg>', { font })
+      if (!probe.getBBox()) throw new Error('no usable font')
+    }
+    const image = new Resvg(workerData.svg, { font }).render().asPng()
+    parentPort.postMessage(image)
+  }).catch(error => process.nextTick(() => { throw error }))
 `
 const isSteam = /^https:\/\/(?:[a-z0-9.-]+\.)?(?:steamstatic\.com|steamusercontent\.com|akamaihd\.net)\/[\w./%-]+$/i
 
@@ -32,6 +48,7 @@ export class Cards {
   private generation = 0
   private checkedFonts?: string
   private readonly binary?: string
+  private readonly fallback?: { module: string, wasm: string, font: string }
   private readonly abilities: string[] = []
   readonly fonts?: Fonts
   gameName?:(appid:string)=>Promise<string>
@@ -59,13 +76,19 @@ export class Cards {
     private steam?: SteamClient, dir?: string) {
     try { this.binary = createRequire(resolve(dir || '.', 'index.js')).resolve('@resvg/resvg-js') } catch {}
     if (dir) {
+      const fallback = {
+        module: resolve(dir, 'assets/resvg.cjs'),
+        wasm: resolve(dir, 'assets/resvg.wasm'),
+        font: resolve(dir, 'assets/NotoSansHans-Regular.otf'),
+      }
+      if (Object.values(fallback).every(existsSync)) this.fallback = fallback
       const asset = (name: string) => readFileSync(join(dir, 'assets', name), 'utf8').replace(/^\uFEFF/, '')
       this.fonts = new Fonts(resolve('data', 'steam-status-monitor', settings().instanceId, 'fonts'),
-        JSON.parse(asset('manifest.json')), settings(), request)
+        JSON.parse(asset('manifest.json')), settings(), request, this.fallback?.font)
       this.abilities = asset('abilities.txt').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
     }
   }
-  get available() { return !!this.binary }
+  get available() { return !!(this.binary || this.fallback) }
   clear() {
     const count = this.cache.size
     this.generation++
@@ -159,13 +182,15 @@ export class Cards {
   }
   private async headerAvatar(card: Card, signal: AbortSignal) {
     if (card.kind !== 'list') return this.avatar(card.avatar, signal)
-    const classic = (card.theme || this.settings().image_render_style) === 'classic'
-    if (classic && !this.settings().enable_steam_style) return ''
-    const steam = classic ? '' : await this.avatar(card.avatar, signal)
-    if (steam || !card.senderAvatar) return steam
-    // Only use a host-provided QQ avatar URL. Never derive an address from a chat ID.
-    const url = card.senderAvatar
-    if (!/^https:\/\/(?:q[1-4]?\.qlogo\.cn\/g\?b=qq&nk=\d{5,12}&s=(?:100|140|640)|q\.qlogo\.cn\/headimg_dl\?dst_uin=\d{5,12}&spec=(?:100|140|640))$/.test(url)) return ''
+    // Leave time for QQ if the Steam CDN stalls. Never fetch arbitrary profile URLs.
+    const placeholder = /\/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb(?:_full|_medium)?\.jpg$/i
+    const steam = card.avatar && !placeholder.test(card.avatar) && await this.avatar(card.avatar, AbortSignal.any([signal, AbortSignal.timeout(2500)])).catch(() => '')
+    if (steam || signal.aborted) return steam || ''
+    const supplied = card.senderAvatar || ''
+    const allowed = /^https:\/\/(?:q[1-4]?\.qlogo\.cn\/g\?b=qq&nk=\d{5,12}&s=(?:40|64|100|140|640)|q\.qlogo\.cn\/headimg_dl\?dst_uin=\d{5,12}&spec=(?:40|64|100|140|640))$/
+    const url = allowed.test(supplied) ? supplied : card.senderQQ && /^[1-9]\d{4,11}$/.test(card.senderQQ)
+      ? 'https://q1.qlogo.cn/g?b=qq&nk=' + card.senderQQ + '&s=100' : ''
+    if (!url) return ''
     return this.cached(url, this.settings().cache_avatar_hours, 4, signal, () => this.download(url, signal))
   }
   private async frame(card: Pick<Card, 'frame' | 'avatar' | 'sid'>, signal: AbortSignal) {
@@ -176,7 +201,7 @@ export class Cards {
     })
   }
   async draw(card: Card, limit: number, signal: AbortSignal): Promise<string> {
-    if (!this.binary || this.waiting + this.jobs.size >= 16) throw new Error('renderer unavailable')
+    if (!this.available || this.waiting + this.jobs.size >= 16) throw new Error('renderer unavailable')
     const timeout = AbortSignal.any([signal, AbortSignal.timeout(14000)])
     this.waiting++
     try {
@@ -185,14 +210,15 @@ export class Cards {
         timeout.throwIfAborted()
       }
     } finally { this.waiting-- }
-    const job = this.render(card, Math.max(1, Math.min(limit, 8)), timeout)
+    const job = this.render(card, Math.max(1, Math.min(limit, 8)), timeout, signal)
     this.jobs.add(job)
     try { return await job } finally { this.jobs.delete(job) }
   }
-  private async render(card: Card, limit: number, signal: AbortSignal) {
+  private async render(card: Card, limit: number, signal: AbortSignal, lifetime: AbortSignal) {
     signal.throwIfAborted()
     const config = this.settings()
-    const fonts = await this.fonts?.paths(signal) || []
+    // A cold font download may outlive the 14-second budget for a single image.
+    const fonts = await this.fonts?.paths(lifetime) || []
     const until = AbortSignal.any([signal, AbortSignal.timeout(5000)])
     const games = card.games.slice(0, 20), app = games[0]?.appid || ''
     const session = card.kind === 'start' || card.kind === 'end'
@@ -224,10 +250,30 @@ export class Cards {
     const achievements = card.achievements?.map(a => ({ ...a, ...details?.get(a.id) }))
     const icons = await Promise.all((achievements || []).slice(0, 60).map(a => this.avatar(a.icon, until).catch(() => '')))
     signal.throwIfAborted()
-    const svg = layout({ ...localized, theme: card.theme || config.image_render_style, day, clock: card.clock || time.clock,
-      note, onlineCount, playtimeHours, achievements, total: details?.size || card.total },
-      { covers, portrait, avatar, frame, rows, icons, steamList: config.enable_steam_style })
-    const worker = new Worker(source, { eval: true, workerData: { binary: this.binary, svg, fonts, checkFonts: this.checkedFonts !== fonts.join() } })
+    const content = { ...localized, theme: card.theme || config.image_render_style, day, clock: card.clock || time.clock,
+      note, onlineCount, playtimeHours, achievements, total: details?.size || card.total }
+    const svg = layout(content, { covers, portrait, avatar, frame, rows, icons, steamList: config.enable_steam_style })
+    try {
+      return await this.png(svg, fonts, signal)
+    } catch (error) {
+      signal.throwIfAborted()
+      if (error instanceof Error && error.message === 'no usable font') {
+        if (!this.fonts || !config.font_download_enabled || fonts.length) throw error
+        const installed = await this.fonts.waitForInstall(signal)
+        if (!installed.length) throw error
+        return this.png(svg, installed, signal)
+      }
+      // Retry a list without optional remote media if the native decoder rejected it.
+      if (card.kind !== 'list' || !(avatar || rows.some(row => row.avatar || row.frame || row.cover))) throw error
+      return this.png(layout(content, { covers: [], steamList: config.enable_steam_style }), fonts, signal)
+    }
+  }
+  private async png(svg: string, fonts: string[], signal: AbortSignal) {
+    signal.throwIfAborted()
+    // The inline renderer uses require even when the host evaluates ESM via stdin.
+    const worker = new Worker(source, { eval: true, execArgv: ['--input-type=commonjs'], workerData: {
+      binary: this.binary, fallback: this.fallback, svg, fonts, checkFonts: this.checkedFonts !== fonts.join(),
+    } })
     let abort!: () => void
     try {
       const png = await new Promise<Uint8Array>((resolve, reject) => {

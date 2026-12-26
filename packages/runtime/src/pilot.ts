@@ -62,6 +62,7 @@ export function createPilot(ctx: PilotContext, options: PilotOptions, bots: Para
     if (name==='help' && result.startsWith('Steam 状态监控')) {
       return 'Steam 状态监控 · 单群试点\n可用指令 /steam help、/steam config、/steam list、/steam rank\n当前只读，自动推送已关闭。'
     }
+    if (name === 'config') return result + '\n只读入口（observe），自动推送已关闭。'
     return result
   },true)
   return { runtime, received:()=>accepted }

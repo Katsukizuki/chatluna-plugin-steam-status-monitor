@@ -35,8 +35,9 @@ async function setup(t:TestContext) {
   return {host,m,repo,steam,media:media!}
 }
 
-test('B1/B2 no implicit diagnostic player, no default font transfer, uniform ID boundaries',async()=>{
-  assert.equal(configure().font_download_enabled,false)
+test('B1/B2 no implicit diagnostic player, default font download with explicit opt-out, uniform ID boundaries',async()=>{
+  assert.equal(configure().font_download_enabled,true)
+  assert.equal(configure({font_download_enabled:false}).font_download_enabled,false)
   const {admin,repo,monitor}=await fixture()
   await repo.write(s=>{s.watch={}})
   let calls=0

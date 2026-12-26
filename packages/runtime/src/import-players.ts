@@ -64,8 +64,8 @@ export function addPlayers(s:State,key:string,rows:Entry[],max:number,linkOnly:b
       s.watch[sid]={primary:key,next:0,version:randomUUID()}
       count++
     }
-    if(identity && !old)s.binding[identity]={sid,nickname:nickname||'*',verified:false}
+    if(identity)s.binding[identity]={sid,nickname:old?.nickname||nickname||'*',verified:true}
     if(nickname && !identity && !s.remark[sid])s.remark[sid]=nickname
-    return {index,sid,type:(linked?'联动':'主监控')+(identity&&!old?' · 绑定待核验':'')}
+    return {index,sid,type:(linked?'联动':'主监控')+(identity?' · 已绑定':'')}
   })
 }

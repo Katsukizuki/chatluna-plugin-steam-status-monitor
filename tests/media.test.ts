@@ -24,6 +24,42 @@ const zip = zipSync({ 'fonts/Test.ttf': data })
 const spec = { zip: { url: 'https://example.invalid/fonts.zip', sha256: hash(zip), max_bytes: zip.length },
   files: [{ name: 'Test.ttf', size: data.length, sha256: hash(data) }] }
 const signal = new AbortController().signal
+test('default first render starts one verified font install and explicit opt-out starts none', async t => {
+  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-auto-font-'))
+  t.after(() => dir.remove())
+  let requests = 0
+  const get = async () => { requests++; return new Response(new Uint8Array(zip)) }
+  const disabled = new Fonts(dir.path, spec, configure({ font_download_enabled: false }), get)
+  assert.deepEqual(await disabled.paths(signal), [])
+  assert.equal(requests, 0)
+  const fonts = new Fonts(dir.path, spec, configure(), get)
+  await Promise.all([fonts.paths(signal), fonts.paths(signal)])
+  const paths = await fonts.waitForInstall(signal)
+  assert.equal(paths.length, 1)
+  assert.deepEqual(await readFile(paths[0]), data)
+  assert.deepEqual(await new Fonts(dir.path, spec, configure(), get).paths(signal), paths)
+  assert.equal(requests, 1)
+})
+
+test('bundled font is immediately available through download, clean and explicit opt-out', async t => {
+  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-bundled-font-'))
+  t.after(() => dir.remove())
+  const bundled = join(dir.path, 'bundled.otf')
+  await writeFile(bundled, data)
+  const response = Promise.withResolvers<Response>()
+  let requests = 0
+  const fonts = new Fonts(dir.path, spec, configure(), async () => { requests++; return response.promise }, bundled)
+  assert.deepEqual(await fonts.paths(signal), [bundled])
+  response.resolve(new Response(new Uint8Array(zip)))
+  assert.deepEqual(await fonts.waitForInstall(signal), [join(dir.path, spec.zip.sha256, 'Test.ttf')])
+  assert.equal(requests, 1)
+  await fonts.command('clean', signal)
+  fonts.configure(configure({ font_download_enabled: false }))
+  assert.deepEqual(await fonts.paths(signal), [bundled])
+  assert.deepEqual(await readFile(bundled), data)
+  assert.equal(requests, 1)
+})
+
 test('P7 font validation checks both digests, traversal, duplicates, size, and leaves non-managed files intact', async t => {
   for (const bad of [zipSync({ '../Test.ttf': data }), zipSync({ 'a/Test.ttf': data, 'b/Test.ttf': data }), zipSync({ 'Test.ttf': Buffer.from('test-OHNO') })]) {
     await assert.rejects(verifyZip(bad, { ...spec, zip: { ...spec.zip, sha256: hash(bad), max_bytes: bad.length } }))

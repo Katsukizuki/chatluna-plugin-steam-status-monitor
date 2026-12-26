@@ -53,31 +53,31 @@ test('P2 dotted accounts have the same verified lookup as a mention, scoped to g
   const cmd=new Commands(monitor), user='member.42', tagged={...actor,mentions:[user]}
   const [entry]=await call('groups_add',{group,sid:'12345679',user})
   assert.ok(entry.sid)
-  assert.match(await cmd.execute(actor,'steamwho',user),/核验/)
+  assert.ok((await cmd.execute(actor,'steamwho',user)).includes(entry.sid))
   assert.match(await cmd.execute(tagged,'addid',entry.sid),/订阅/)
   for (const name of ['steamwho','在干嘛']) {
     const answer=await cmd.execute(actor,name,user)
     assert.equal(answer,await cmd.execute(tagged,name))
     assert.ok(answer.includes(entry.sid))
     assert.match(await cmd.execute({...actor,channelId:'other'},name,user),/本群未订阅/)
-    assert.match(await cmd.execute({...actor,selfId:'other'},name,user),/核验/)
+    assert.match(await cmd.execute({...actor,selfId:'other'},name,user),/绑定/)
   }
 })
 
 for (const origin of ['bindings_add', 'groups_import_batch']) {
-  test('H3 verification retains the saved nickname and grants library access only for the same SID via '+origin, async()=>{
+  test('Admin binding immediately grants library access only for the same SID via '+origin, async()=>{
     const {call,monitor,repo}=await setup()
     const commands=new Commands(monitor), user='member.42', nickname='样例甲的昵称'
     const target=origin==='bindings_add'?sid:'76561197972611407'
     if(origin==='bindings_add')await call(origin,{sid:target,platform:actor.platform,selfId:actor.selfId,user,nickname})
     else await call(origin,{group,ids:[{sid:target,user,nickname}]})
     const key=userKey(actor,user), tagged={...actor,mentions:[user]}, requester={...actor,userId:user}
-    const pending=structuredClone(repo.read().binding[key])
-    assert.deepEqual(pending,{sid:target,nickname,verified:false})
-    assert.match((await monitor.library.query(requester,{})).error!,/绑定/)
+    const saved=structuredClone(repo.read().binding[key])
+    assert.deepEqual(saved,{sid:target,nickname,verified:true})
+    assert.equal((await monitor.library.query(requester,{})).total_owned,0)
     const wrong='76561197972611409'
     assert.match(await commands.execute(tagged,'addid',wrong),/绑定其他玩家/)
-    assert.deepEqual(repo.read().binding[key],pending)
+    assert.deepEqual(repo.read().binding[key],saved)
     assert.equal(repo.read().watch[wrong],undefined)
     await commands.execute(tagged,'addid',target+' <at id="member.42"/>')
     assert.deepEqual(repo.read().binding[key],{sid:target,nickname,verified:true})
@@ -92,7 +92,7 @@ for (const origin of ['bindings_add', 'groups_import_batch']) {
   })
 }
 
-test('mixed import resolves profiles, preserves remarks, rejects collisions and leaves account ownership unverified', async()=>{
+test('mixed import resolves profiles, preserves remarks, rejects collisions and activates admin bindings', async()=>{
   const {call,repo,monitor}=await setup()
   const another='76561197972611407'
   const items=await call('groups_import_batch',{group,ids:[
@@ -104,8 +104,8 @@ test('mixed import resolves profiles, preserves remarks, rejects collisions and 
   assert.ok([1,2,3,5].every(i=>items[i].error))
   assert.equal(repo.read().remark[items[4].sid],'备注 B')
   const key=userKey(actor,'42')
-  assert.deepEqual(repo.read().binding[key],{sid:another,nickname:'昵称 A',verified:false})
-  assert.ok((await monitor.library.query({...actor,userId:'42'},{})).error)
+  assert.deepEqual(repo.read().binding[key],{sid:another,nickname:'昵称 A',verified:true})
+  assert.equal((await monitor.library.query({...actor,userId:'42'},{})).total_owned,0)
   assert.equal((await call('players_search',{group,query:'昵称 A'})).total,1)
   assert.equal(Object.keys(repo.read().watch).length,3)
   assert.equal(Object.keys(repo.read().delivery).length,0)
@@ -292,7 +292,7 @@ test('account lookup checks verified membership and openbox only returns selecte
   const cmd=new Commands(monitor)
   const key=userKey(actor,'42')
   await repo.write(s=>{s.binding[key]={nickname:'test',sid,verified:false}})
-  assert.match(await cmd.execute(actor,'steamwho','42'),/核验/)
+  assert.match(await cmd.execute(actor,'steamwho','42'),/绑定/)
   await repo.write(s=>{s.binding[key].verified=true})
   assert.match(await cmd.execute(actor,'在干嘛','42'),/合成游戏/)
   assert.match(await cmd.execute({...actor,channelId:'other'},'steamwho','42'),/本群未订阅/)

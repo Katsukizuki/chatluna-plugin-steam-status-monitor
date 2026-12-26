@@ -1,4 +1,4 @@
-import { sharedSchema, descriptions } from '../../runtime/src/schema'
+import { sharedSchema } from '../../runtime/src/schema'
 import { resolve } from 'node:path'
 import { Schema, type Context } from 'koishi'
 import { type Config as Options } from '../../core/src/config'
@@ -8,17 +8,6 @@ import type { Model, Db } from '../../runtime/src/repository'
 export const name = 'steam-status-monitor'
 export const inject = ['database']
 export const Config = Schema.object({
-  deliveryMode: Schema.union(['live', 'observe', 'pilot']).default('live').description('自动投递阶段，observe 仅观察，pilot 限定完整试点群组'),
-  pilotTargets: Schema.array(Schema.string()).default([]).description('试点群路由键，取自后台群与玩家页'),
-  migrationMode: Schema.union(['none', 'stage', 'activate', 'backup']).default('none'),
-  migrationFile: Schema.string().default(''),
-  migrationDigest: Schema.string().default(''),
-  instanceId: Schema.string().default('default').description('实例标识，启用后不要更改'),
-  timeZone: Schema.string().default('Asia/Shanghai').description('统计与静默时区'),
-  itad_api_key: Schema.string().role('secret').description('IsThereAnyDeal API Key'),
-  itad_api_base: Schema.string().default('').description(descriptions('itad_api_base')),
-  steam_store_base: Schema.string().default('').description(descriptions('steam_store_base')),
-  steam_api_key: Schema.string().role('secret').description('Steam Web API Key'),
   ...sharedSchema(Schema),
 })
 
@@ -30,7 +19,10 @@ export function apply(ctx: Context, config: Partial<Options> = {}) {
   ctx.middleware(async (session, next) => (await runtime.selection(session as ChatSession, true)) ?? next())
   ctx.command('steam', 'Steam 状态监控')
   for (const cmd of commandSpecs) {
-    ctx.command(cmd.path + ' [input:text]', 'Steam ' + cmd.name, { authority: cmd.authority })
+    ctx.command(cmd.path + ' [input:text]', 'Steam ' + cmd.name, {
+      authority: cmd.authority,
+      ...(['price', 'list', 'alllist'].includes(cmd.name) && { captureQuote: false }),
+    })
       .userFields(['authority'])
       .action(({ session }, input) => runtime.invoke(session, cmd.name, input, true))
   }

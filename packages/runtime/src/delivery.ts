@@ -23,11 +23,11 @@ function allowed(s: State, item: Delivery, c: Settings, now: number, zone: strin
   const t = s.target[item.target]
   const window = parseQuiet(c.notify_quiet_hours)
   if (!t?.verified || (!c.notify_send_text && !imageEnabled(item, c)) || (window && quiet(...window, calendar(zone)(now).hour))) return false
-  if (item.kind === 'rank') return (c.deliveryMode !== 'pilot' || t.monitor) && s.rank_target[item.target] === true &&
+  if (item.kind === 'rank') return t.monitor && s.rank_target[item.target] === true &&
     !!item.globalRank === !!s.settings.globalRank
   if (!t.monitor || !item.sid || !targets(s, item.sid).includes(item.target)) return false
   const source = s.target[s.watch[item.sid]?.primary]
-  if (!source?.verified || !source.monitor) return false
+  if (!source?.verified) return false
   if (item.kind === 'owned' && item.appIds?.length) {
     const ignored = new Set(parseAppIds(c.owned_games_ignore_appids)[0])
     if (item.appIds.some(id => ignored.has(id) || skipGame(c, id))) return false

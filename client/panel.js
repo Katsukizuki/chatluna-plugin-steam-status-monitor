@@ -1,6 +1,7 @@
 import { commandRows,commandEditor,permissions,testReport } from './controls'
 import css from './panel.css'
 import labels from './labels.json'
+import notes from './setting-help.json'
 import { esc, btn, empty, chip, option, duration, avatar, status } from './ui'
 import { dashboard, gameKey, gantt, heatmap, periods } from './analytics'
 import { rosterView } from './groups'
@@ -96,9 +97,9 @@ export function mount(parent, send, single = false, discover) {
     const r = await api('bindings_list',{page})
     list = r.rows
     return `<section class="gap"><h3>添加平台身份绑定</h3><div class="fields">${[['platform','平台'],['selfId','机器人 ID'],['user','平台用户 ID'],['sid','SteamID64'],['nickname','昵称']].map(([k,t])=>field(k,'',t)).join('')}</div>
-    <div class="line"><p>待核验绑定不能用于个人游戏库查询。请由管理员在群内执行 steam addid 并 @ 用户。</p>${btn('bind','添加绑定','primary')}</div></section>
-    <section><h3>平台身份与备注</h3>${list.map((b,i)=>`<div class="line item"><div><b>${esc(b.nickname)}</b> ${b.type==='remark'?chip('备注'):chip(b.verified===false?'待核验':'已绑定',b.verified===false)}
-    <small>${esc(b.sid)} ${b.missing?'· 缺少订阅':''} ${b.user ? esc([b.platform,b.selfId,b.user].join(' / ')):''}</small></div><div class="row">${btn('editbind','修改','',i)+btn('delbind','删除','danger',i)}</div></div>`).join('')||empty('暂无绑定或备注')}${pager(r)}</section>`
+    <div class="line"><p>保存后立即生效，该平台账号即可查询绑定玩家的游戏库。请核对机器人、账号和 SteamID64。</p>${btn('bind','添加绑定','primary')}</div></section>
+    <section><h3>平台身份与备注</h3>${list.map((b,i)=>`<div class="line item"><div><b>${esc(b.nickname)}</b> ${b.type==='remark'?chip('备注'):chip(b.verified===false?'未启用':'已绑定',b.verified===false)}
+    <small>${esc(b.sid)} ${b.missing?'· 缺少订阅':''} ${b.user ? esc([b.platform,b.selfId,b.user].join(' / ')):''}</small></div><div class="row">${btn('editbind',b.verified===false?'直接绑定':'修改','',i)+btn('delbind','删除','danger',i)}</div></div>`).join('')||empty('暂无绑定或备注')}${pager(r)}</section>`
   }
   async function push() {
     const r = await api('push_settings',{page})
@@ -145,13 +146,13 @@ export function mount(parent, send, single = false, discover) {
     return `<section class="gap"><div class="line gap"><h2>运行设置</h2>${btn('settings','保存修改','primary')}</div>
       ${keyFields(r)}
       <p id="presence"></p><p class="settings-hint">${esc(r.font)}。${keyEditor?'':'密钥请在宿主的插件设置中配置。'}接口地址、代理、字体下载、查价翻译模型和 QQ 应用凭据请在宿主的「插件设置」中配置。普通设置可恢复为宿主值。</p></section>
-      <section class="gap"><div class="line gap"><h3>部署与投递</h3>${chip(({live:'常规投递',observe:'仅观察',pilot:managed?'授权群自动播报':single?'单群自动播报':'试点'})[d.mode] + (d.open?'':' · 自动投递关闭'),!d.open)}</div>
+      <section class="gap"><div class="line gap"><h3>部署与投递</h3>${chip(({live:'按群推送',observe:'仅观察',pilot:managed?'授权群自动播报':single?'单群自动播报':'试点'})[d.mode] + (d.open?'':' · 自动投递关闭'),!d.open)}</div>
       <div class="row gap">${chip(r.rendererInstalled?'已安装渲染器':'无渲染器，按文字偏好降级',!r.rendererInstalled)}
-      ${chip('待核验路由 '+d.unverified,d.unverified>0)}${chip('待核验绑定 '+d.unverifiedBindings,d.unverifiedBindings>0)}</div>
+      ${chip('待核验路由 '+d.unverified,d.unverified>0)}${d.unverifiedBindings?chip('未启用绑定 '+d.unverifiedBindings,true):''}</div>
       ${d.mode==='pilot'?`<p>选择 ${d.selected} 个目标，其中 ${d.missing} 个缺失或待核验，${d.split} 个玩家的主群和联动未完整纳入。${d.globalRankBlocked?'试点期间暂停全局榜。':''}</p>`:''}
-      <p>累计确认 ${stats.confirmed||0} · 阶段拦截 ${stats.suppressed||0} · 渲染失败 ${stats.renderFailed||0} · 结果待核 ${stats.uncertain||0} · 过期 ${stats.expired||0} · 队列溢出 ${stats.overflow||0} · 重试耗尽 ${stats.retryExhausted||0}</p>
-      <p>${managed?'在「群与玩家」添加并核验群聊，在「推送」中按群启用监控和每日排行。':'投递阶段与试点范围仅由宿主设置。平台能否主动发送图片需在测试群验证。'}</p></section>
-      <section>${fields.map((f,i)=>`<div class="line item"><div><b>${esc(labels[f.key]||f.key)}</b> ${f.override?chip('已覆盖'):''}<small>${esc(f.key)}</small></div>
+      <p>累计确认 ${stats.confirmed||0} · 范围拦截 ${stats.suppressed||0} · 渲染失败 ${stats.renderFailed||0} · 结果待核 ${stats.uncertain||0} · 过期 ${stats.expired||0} · 队列溢出 ${stats.overflow||0} · 重试耗尽 ${stats.retryExhausted||0}</p>
+      <p>${managed?'在「群与玩家」添加并核验群聊，在「推送」中按群启用监控和每日排行。':'在目标群添加玩家后发送 /steam on 开启推送，/steam off 暂停本群推送。'}</p></section>
+      <section>${fields.map((f,i)=>`<div class="line item setting"><div><b>${esc(labels[f.key]||f.key)}</b> ${f.override?chip('已覆盖'):''}<small>${esc(notes[f.key] || f.key)}</small><small>${esc(f.key)}</small></div>
         <div class="row">${field(f.key,f.value,'')}${f.override?btn('reset','恢复','',i):''}</div></div>`).join('')}</section>`
   }
   async function qq() {
@@ -367,7 +368,7 @@ export function mount(parent, send, single = false, discover) {
     }
     if (action==='bind-user') {
       const group=groups.find(g=>g.id===selected)
-      const user=prompt('为 '+item.name+' 添加平台账号。绑定后仍需在群内核验。')
+      const user=prompt('为 '+item.name+' 添加平台账号，保存后立即生效。')
       if(user){
         const nickname=prompt('填写绑定昵称（选填）','')
         if(nickname!==null)return save('bindings_add',{platform:group.platform,selfId:group.selfId,user,nickname,sid:item.sid,group:selected})
@@ -375,7 +376,9 @@ export function mount(parent, send, single = false, discover) {
       return
     }
     if(action==='edit-user'){
-      const b=item.bindings[bindingIndex],nickname=prompt('修改绑定昵称',b.nickname||'')
+      const b=item.bindings[bindingIndex]
+      if(b.verified===false)return save('bindings_update',{...b,sid:item.sid,group:selected})
+      const nickname=prompt('修改绑定昵称',b.nickname||'')
       if(nickname!==null)return save('bindings_update',{...b,nickname,sid:item.sid,group:selected})
       return
     }
@@ -419,6 +422,7 @@ export function mount(parent, send, single = false, discover) {
       return
     }
     if (action==='remark' || action==='editbind') {
+      if (action==='editbind' && item.verified===false) return save('bindings_update',item)
       const remark=action==='remark'
       const nickname=prompt('填写备注或绑定昵称',remark?item.remark:item.nickname)
       if (remark && item.remark && nickname==='') return save('bindings_delete',{sid:item.sid,type:'remark'},'清除该玩家的备注？')

@@ -2,7 +2,7 @@
 
 [项目入口](../README.md) · [离线迁移](migration-cli.md) · [安装与回退](../MIGRATION.md) · [命令契约](../scripts/p9-contract.mjs) · [后台测试](../tests/admin.test.ts)
 
-以下表格记录迁移基线。源行号、默认值和阶段号指上游 4.15.0 的设计对照，当前行为以 [rc.14 说明](../README.md) 和运行时配置为准。常规入口共 40 条命令和 5 个别名。宿主独立提供身份与消息权限，QQ 菜单和真实平台需另行验收。字体下载默认关闭，四项 API 地址未配置时采用内置官方地址。`deliveryMode` 和 `pilotTargets` 属于新增宿主参数。
+以下表格记录迁移基线。源行号、默认值和阶段号指上游 4.15.0 的设计对照，当前行为以 [rc.15 说明](../README.md) 和运行时配置为准。常规入口共 40 条命令和 5 个别名。宿主独立提供身份与消息权限，QQ 菜单和真实平台需另行验收。首次渲染默认自动下载中文字体包，四项 API 地址未配置时采用内置官方地址。常规入口按群启停推送。
 
 ## 1. 指令与事件
 
@@ -10,7 +10,7 @@
 
 | 旧名 | 源行 | 原权限 | 首次交付 | 参数和验收重点 |
 |---|---:|---|---|---|
-| `steam on` | 214 | ADMIN | P1 | 本群恢复，检查 Key、主名单并记住可用投递地址 |
+| `steam on` | 214 | ADMIN | P1 | 开启本群监控并核验投递地址，检查 Steam Key |
 | `steam addid` | 221 | ADMIN | P1 | &lt;ID串&gt; [@用户] [备注]，支持中英文逗号批量，自动建主监控或联动 |
 | `steam delid` | 229 | ADMIN | P1 | &lt;ID&gt; [目标群]，区分删除副群、晋升副群与最后解绑 |
 | `steam BL` | 236 | ADMIN | P3 | &lt;AppID串&gt; 或 list 或 del &lt;AppID串&gt;，加入时切换全局黑名单模式 |
@@ -18,12 +18,12 @@
 | `steam game` | 258 | MEMBER | P6 | &lt;AppID&gt;，数字直查商店详情，独立于 ITAD |
 | `steam price` | 271 | MEMBER | P6 | &lt;关键词或链接&gt;，多候选编号选择，保留空格，避免误吞群消息 |
 | `steam px` | 278 | MEMBER | P6 | &lt;关键词或链接&gt;，跳过候选直接取第一条 |
-| `steam list` | 285 | MEMBER | P2 | 本群直订和联动合并，文本先行，阶段 7 补图 |
+| `steam list` | 285 | MEMBER | P2 | 本群直订和联动合并，默认图，text 查看文字。顶栏优先发起者 Steam 头像，其次 QQ 头像 |
 | `steam config` | 292 | MEMBER | P1 | 只返回公开摘要，不含密钥、路由、代理和文件路径 |
 | `steam set` | 299 | ADMIN | P3 | &lt;旧键&gt; &lt;值&gt;，仅开放允许修改的非敏感键，校验后原子更新 |
 | `steam style` | 306 | ADMIN | P7 | [glass 或 classic]，全局读写，保留旧别名，预览不改默认 |
 | `steam rs` | 313 | ADMIN | P3 | 重置监控状态、开关、运行目标和游戏库基线，保留名单与历史，要求确认 |
-| `steam rank` | 320 | MEMBER | P3 | [天数或 week 或 month]，本群含联动，默认当日 |
+| `steam rank` | 320 | MEMBER | P3 | [天数或 week 或 month]，本群含联动，默认当日。出图成功只发图片，text 查看文字 |
 | `steam allrank` | 327 | ADMIN | P3 | [同 rank]，全局去重汇总 |
 | `steam rank_on` | 334 | ADMIN | P3 | [all、list、test、del [群]]，推送昨日榜，all 修改共用范围 |
 | `steam qq菜单同步` | 341 | ADMIN | P8 | 仅已验证官方机器人能力，按配置创建或更新并保存面板 ID |
@@ -31,7 +31,7 @@
 | `steam qq菜单删除` | 355 | ADMIN | P8 | 确认后删除已验证归属的面板，成功才清 ID |
 | `steam help` | 362 | MEMBER | P1 | 按实际权限与功能可用性生成帮助，使用当前前缀 |
 | `steam openbox` | 369 | MEMBER | P6 | &lt;ID&gt;，只显示 Steam 公开档案，保持原成员权限 |
-| `steamwho` | 376 | MEMBER | P2 | @用户，仅本群订阅且绑定已核验时可即时查询，不开放对方游戏库 |
+| `steamwho` | 376 | MEMBER | P2 | @用户，仅本群订阅且已绑定时可即时查询，不开放对方游戏库 |
 | `在干嘛` | 383 | MEMBER | P2 | @用户，与 steamwho 共用处理器并分别验证入口 |
 | `steam off` | 390 | ADMIN | P1 | 停本群监控并保存，取消相关任务，联动目标也要过滤 |
 | `steam achievement_on` | 397 | ADMIN | P6 | 保存本群成就开关，说明全局轮询开关状态 |
@@ -45,7 +45,7 @@
 | `steam清除缓存` | 453 | ADMIN | P7 | 独立无空格指令，清受管头像与封面缓存，保留业务数据 |
 | `steam clear_allids` | 460 | ADMIN | P3 | 清所有监控、路由、开关、队列、库快照，先显示影响范围，保留历史 |
 | `steam clear_groupids` | 467 | ADMIN | P3 | &lt;目标群&gt;，常规入口清整群及其主监控的联动。受管入口先检查联动接管和绑定删除影响 |
-| `steam alllist` | 474 | ADMIN | P2 | [img 或 text]，跨群去重，完整版默认图，阶段 2 先文本 |
+| `steam alllist` | 474 | ADMIN | P2 | [img 或 text]，跨群去重，默认图，顶栏头像与本群名单相同 |
 | `steam push_group` | 481 | ADMIN | P1 | &lt;ID&gt;，本群作为联动目标，保存来源和投递地址 |
 | `steam delpush_group` | 488 | ADMIN | P1 | &lt;SID&gt; [目标群]，只删联动 |
 | `steam syncgames` | 495 | ADMIN | P5 | [now]，仅运行中本群主名单，默认仅更新，now 仍受总开关与静默限制 |
@@ -62,6 +62,7 @@
 来自 上游 `_conf_schema.json` 的全部 63 项。新宿主界面按下表分组，**持久化键保持原名**，减少旧配置、`steam set` 与导入器之间的映射。表中类型和默认值指源定义。`未设` 表示未声明默认值，`""` 为空字符串。生效列是目标策略。
 
 - **凭据** 由部署者在宿主重新录入，仅保存引用，聊天不可写。**部署** 由宿主管理，更新时安全重建依赖。**即时** 保存校验成功后替换全局快照。**重排** 在下一个调度边界重算且保持单实例。**运行态** 由后端维护。**面板** 仅后台管理员修改。
+- ChatLuna 另有宿主配置 `price_translation_model`，填写 `ai` 服务可用的模型地址，如 `provider:model-name`。默认留空。ITAD 中文标题搜索明确返回空列表时才翻译并重查一次。
 - 配置文件、命令与页面使用同一校验器。Schema 提供基础值，数据库只存可变覆盖项，显式“恢复默认”移除对应覆盖。界面标明值来源，不能让两个入口暗中互相覆盖。
 
 | 原键及目标键 | 分组 | 类型 | 源默认 | 生效 | 规则与转换 |
@@ -70,7 +71,7 @@
 | `sgdb_api_key` | 连接 | string | `未设` | 凭据 | 封面增强，缺失时降级为商店图或占位 |
 | `itad_api_key` | 查价 | string | `""` | 凭据 | ITAD 增强，缺失仍可直查商店 |
 | `itad_api_base` | 查价 | string | `""` | 部署 | 留空用官方服务，覆盖地址仅后台写 |
-| `price_currency` | 查价 | string | `"CNY"` | 即时 | 主货币，遵循原枚举，不做隐式汇率换算 |
+| `price_currency` | 查价 | string | `"CNY"` | 即时 | 主货币，文字保留原币。卡片对比区按 Frankfurter 汇率折算人民币 |
 | `price_region` | 查价 | string | `"CN"` | 即时 | 主区，先取指定区，无价另标回退区 |
 | `price_compare_regions` | 查价 | string | `"NONE"` | 即时 | 旧类型实际为单个对比区，NONE 关闭 |
 | `fixed_poll_interval` | 轮询 | int | `0` | 重排 | 非负整数秒，0 智能，保留分钟对齐规则 |
@@ -92,7 +93,7 @@
 | `notify_quiet_hours` | 通知 | string | `"0,0"` | 即时 | 两整点 0–23，同值关闭，可跨午夜 |
 | `enable_proxy` | 连接 | bool | `false` | 部署 | 重建网络客户与请求池 |
 | `proxy_url` | 连接 | string | `""` | 凭据 | 可含认证信息，HTTP、HTTPS、SOCKS 按运行时验证 |
-| `font_download_enabled` | 字体 | bool | `true` | 部署 | 上游默认开启。rc.14 默认关闭，启用前核对授权 |
+| `font_download_enabled` | 字体 | bool | `true` | 部署 | 首次渲染时默认按清单下载并校验，离线环境可关闭 |
 | `font_pack_url` | 字体 | string | `""` | 部署 | 自定义必须 HTTPS，仍校验清单 |
 | `font_download_timeout_sec` | 字体 | int | `600` | 部署 | 正整数秒，独立于状态请求 |
 | `steam_api_base` | 连接 | string | `""` | 部署 | Web API 基址，空值走官方 |
@@ -157,10 +158,10 @@
 | 186 | `POST /groups/delete-group` | `ssm.groups_delete_group` | 复用名单服务，批量写入返回逐项结果 |
 | 187 | `POST /groups/import-batch` | `ssm.groups_import_batch` | 复用名单服务，批量写入返回逐项结果 |
 | 188 | `GET /groups/<group_id>/players` | `ssm.group_players` | 复用名单服务，批量写入返回逐项结果 |
-| 189 | `GET /bindings` | `ssm.bindings_list` | 区分备注与绑定，按平台身份核验 |
-| 190 | `POST /bindings/add` | `ssm.bindings_add` | 区分备注与绑定，按平台身份核验 |
-| 191 | `POST /bindings/delete` | `ssm.bindings_delete` | 区分备注与绑定，按平台身份核验 |
-| 192 | `POST /bindings/update` | `ssm.bindings_update` | 区分备注与绑定，按平台身份核验 |
+| 189 | `GET /bindings` | `ssm.bindings_list` | 区分备注与绑定，按平台和机器人隔离，后台保存即生效 |
+| 190 | `POST /bindings/add` | `ssm.bindings_add` | 区分备注与绑定，按平台和机器人隔离，后台保存即生效 |
+| 191 | `POST /bindings/delete` | `ssm.bindings_delete` | 区分备注与绑定，按平台和机器人隔离，后台保存即生效 |
+| 192 | `POST /bindings/update` | `ssm.bindings_update` | 区分备注与绑定，按平台和机器人隔离，后台保存即生效 |
 | 193 | `GET /push/settings` | `ssm.push_settings` | 区分联动与每日榜，写前预览目标 |
 | 194 | `POST /push/update` | `ssm.push_update` | 区分联动与每日榜，写前预览目标 |
 | 195 | `POST /push/groups/add` | `ssm.push_group_add` | 区分联动与每日榜，写前预览目标 |

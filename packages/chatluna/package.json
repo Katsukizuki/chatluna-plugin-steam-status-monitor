@@ -1,6 +1,6 @@
 {
   "name": "chatluna-plugin-steam-status-monitor",
-  "version": "0.4.0-rc.14",
+  "version": "0.4.0-rc.15",
   "description": "Steam 状态监控与个人游戏库查询（ChatLuna v2）",
   "type": "module",
   "exports": {
@@ -28,6 +28,10 @@
     "lib/index.js",
     "lib/assets/manifest.json",
     "lib/assets/abilities.txt",
+    "lib/assets/resvg.cjs",
+    "lib/assets/resvg.wasm",
+    "lib/assets/NotoSansHans-Regular.otf",
+    "lib/assets/OFL.txt",
     "dist/client.js",
     "LICENSE",
     "README.md",
@@ -63,10 +67,8 @@
     "cordis": "4.0.0-rc.15",
     "minato": "4.0.1"
   },
-  "optionalDependencies": {
-    "@resvg/resvg-js": "^2.6.2"
-  },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "fflate": "^0.8.2",
     "socks": "^2.8.11",
     "undici": "^7.30.5"

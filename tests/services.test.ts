@@ -63,9 +63,36 @@ test('ID normalization and time boundaries', async () => {
   assert.equal(shanghai(Date.parse('2026-01-02T04:00:00+08:00')).dayKey(), '2026-01-02')
 })
 
+test('new groups opt in separately, including a linked group with its primary switched off', async () => {
+  const { admin, repo, observe, sent, calls } = await setup()
+  await admin('addid', sid)
+  await admin('push_group', sid, second)
+  await observe({ personastate: 1 })
+  assert.equal(calls.length, 0)
+  assert.match(await admin('on', '', second), /已开启/)
+  await observe({ personastate: 1 })
+  await observe({ gameid: '10' })
+  assert.equal(sent.length, 1)
+  assert.match(sent[0], /^B_Bb:/)
+  const started = repo.read().playing[sid].startedAt
+  await admin('on')
+  await admin('off', '', second)
+  assert.equal(repo.read().playing[sid].startedAt, started)
+  await observe({ gameid: '20' })
+  assert.ok(sent.length > 1)
+  assert.ok(sent.slice(1).every(message => message.startsWith('A:')))
+  await admin('off')
+  assert.equal(repo.read().playing[sid], undefined)
+  const count = calls.length
+  await observe({ gameid: '30' })
+  assert.equal(calls.length, count)
+})
+
 test('one primary, revalidated linked route, promotion keeps the same session, persisted off', async () => {
   const { admin, repo, observe, sent, db } = await setup()
   await Promise.all([admin('addid', sid), admin('addid', sid, second)])
+  await admin('on')
+  await admin('on', '', second)
   assert.equal(Object.keys(repo.read().watch).length, 1)
   assert.equal(repo.read().link[sid].length, 1)
   await observe({ personastate: 1 })
@@ -99,8 +126,10 @@ test('101 distinct players batch into 100+1, first valid snapshot silent even af
   const { admin, steam, monitor, calls, repo, sent, observe } = await setup({ max_group_size: 101 })
   const ids = Array.from({ length: 101 }, (_, i) => String(BigInt(sid) + BigInt(i)))
   await admin('addid', ids.slice(0, 100).join(','))
+  await admin('on')
   await admin('addid', ids[100])
   await admin('addid', sid, second)
+  await admin('on', '', second)
   const ok = steam.summaries
   steam.summaries = async () => { throw new SteamError('unavailable') }
   await monitor.poll()
@@ -114,6 +143,7 @@ test('101 distinct players batch into 100+1, first valid snapshot silent even af
 test('independent deadline closes during a slow request, does not charge 180s, history survives restart', async () => {
   const { monitor, admin, observe, advance, repo, steam, sent, db } = await setup()
   await admin('addid', sid)
+  await admin('on')
   await observe({ gameid: '730' })
   await observe({ personastate: 1 }, 600_000)
   const slow = Promise.withResolvers<Snapshot[]>()
@@ -136,6 +166,7 @@ test('independent deadline closes during a slow request, does not charge 180s, h
 test('late response after off does not reopen an old watch', async () => {
   const { admin, monitor, steam, repo } = await setup()
   await admin('addid', sid)
+  await admin('on')
   const deferred = Promise.withResolvers<Snapshot[]>()
   steam.summaries = () => deferred.promise
   const waiting = monitor.poll()
@@ -149,6 +180,7 @@ test('late response after off does not reopen an old watch', async () => {
 test('presence uses request start, not response time, and merges simultaneous online and start', async () => {
   const { admin, observe, sent, advance, monitor, steam } = await setup({ enable_user_offline_notify: true, enable_user_online_notify: true })
   await admin('addid', sid)
+  await admin('on')
   await observe({ personastate: 1 })
   await observe({ personastate: 0 })
   advance(179_000)
@@ -174,6 +206,7 @@ test('text-only notifications preserve the original name, punctuation, fractiona
     enable_user_offline_notify: true, enable_user_online_notify: true, notify_send_image: false,
   })
   await admin('addid', sid)
+  await admin('on')
   const player = { name: '样例玩家甲' }
   await observe({ ...player, personastate: 0 })
   await observe({ ...player, personastate: 1 })
@@ -197,6 +230,7 @@ test('text-only notifications preserve the original name, punctuation, fractiona
 test('filtered or quiet game still records minutes, automatic rank only once per target', async () => {
   const { admin, observe, sent, advance, monitor, deps } = await setup({ notify_quiet_hours: '10,12' })
   await admin('addid', sid)
+  await admin('on')
   await admin('rank_on')
   await observe({ gameid: '730' })
   await observe({ gameid: '20' }, 601_000)
@@ -216,7 +250,9 @@ test('only failed destination retries, deleted route never retargeted', async ()
   const deliveries: string[] = []
   deps.messenger.send = async t => { deliveries.push(t.channelId); return t.channelId === 'A' ? 'sent' : 'retry' }
   await admin('addid', sid)
+  await admin('on')
   await admin('push_group', sid, second)
+  await admin('on', '', second)
   await observe({ personastate: 1 })
   await observe({ gameid: '730' })
   assert.equal(Object.keys(repo.read().delivery).length, 1)
@@ -230,6 +266,7 @@ test('only failed destination retries, deleted route never retargeted', async ()
 test('recovery replays the interrupted journal once', async () => {
   const { db, repo, monitor, admin, observe } = await setup()
   await admin('addid', sid)
+  await admin('on')
   await observe({ gameid: '730' })
   db.fail = true
   await assert.rejects(observe({ gameid: '570' }, 600_000))
@@ -274,7 +311,9 @@ test('bounded queue and TTL', async () => {
 test('owned games baseline, suppressed reappearance, text pages and per-group manual sync', async () => {
   const { monitor, steam, repo, admin, sent, advance } = await setup({ enable_owned_games_notify: true })
   await admin('addid', sid, { ...actor, mentions: [actor.userId] })
+  await admin('on')
   await admin('push_group', sid, second)
+  await admin('on', '', second)
   let games = [{ appid: '1', name: 'Half Test' }]
   let requests = 0
   steam.owned = async () => { requests++; return games }
@@ -309,6 +348,7 @@ test('owned games baseline, suppressed reappearance, text pages and per-group ma
 test('late library result after unbinding is discarded and manual sync is silent', async () => {
   const { monitor, steam, repo, admin } = await setup({ enable_owned_games_notify: true })
   await admin('addid', sid, { ...actor, mentions: [actor.userId] })
+  await admin('on')
   await admin('syncgames')
   steam.owned = async () => [{ appid: '2', name: 'Example' }]
   await admin('syncgames')
@@ -328,6 +368,7 @@ test('late library result after unbinding is discarded and manual sync is silent
 test('private/429 never wipe cache, reserve the last daily request once and reset at 04:00', async () => {
   const { monitor, admin, repo, steam, advance, deps } = await setup({ owned_games_daily_budget: 50 })
   await admin('addid', sid, { ...actor, mentions: [actor.userId] })
+  await admin('on')
   steam.owned = async () => [{ appid: '1', name: 'One' }]
   await monitor.library.sync(false)
   const day = calendar('Asia/Shanghai')(deps.now()).dayKey()
@@ -491,7 +532,9 @@ test('legacy files, offline archive, frozen stage, verified activation, rollback
 test('P5 auto 2/3/25, retries only unsent destination pages after restart, free toggle rebaselines', async () => {
   const { monitor, steam, repo, admin, advance, db, deps } = await setup({ enable_owned_games_notify: true })
   await admin('addid', sid)
+  await admin('on')
   await admin('push_group', sid, second)
+  await admin('on', '', second)
   let count = 0
   steam.owned = async () => Array.from({ length: count }, (_, i) => ({ appid: String(i + 1), name: 'Demo ' + i }))
   const sync = async (n: number) => { count += n; advance(1000); await monitor.library.sync(true) }
@@ -548,7 +591,9 @@ test('P5 PNG card limits concurrent downloads and falls back to labels', async (
 test('P6 achievement diff, independent final check after same game restarts, group opt out and quiet consumption', async () => {
   const { admin, monitor, repo, steam, advance, observe, sent } = await setup()
   await admin('addid', sid)
+  await admin('on')
   await admin('push_group', sid, second)
+  await admin('on', '', second)
   await admin('achievement_off', '', second)
   let unlocked = ['old']
   steam.achievements = async () => unlocked.map(id => ({ id, name: id, at: 0 }))
@@ -594,6 +639,7 @@ test('P6 achievement diff, independent final check after same game restarts, gro
 test('P6 cumulative natural-day failures, no_stats, manual protection and removal', async () => {
   const { admin, monitor, repo, steam, advance, observe } = await setup()
   await admin('addid', sid)
+  await admin('on')
   await observe({ gameid: '730' })
   steam.achievements = async () => { throw new SteamError('unavailable') }
   const failures = async (n: number) => {
@@ -639,7 +685,9 @@ test('Steam playerstats supports localized titles and distinguishes private erro
 test('P5 overlapping group and global sync share two slots and reserve each player once', async () => {
   const { admin, monitor, steam, repo } = await setup()
   await admin('addid', '11,12,13,14')
+  await admin('on')
   await admin('addid', '21,22,23,24', second)
+  await admin('on', '', second)
   let busy = 0, peak = 0
   const loaded: string[] = []
   steam.owned = async player => {
@@ -659,6 +707,7 @@ test('P5 overlapping group and global sync share two slots and reserve each play
 test('P4 only verified failed pages may resume, unconfirmed sends remain isolated', async () => {
   const { admin, repo, monitor, sent } = await setup({ enable_owned_games_notify: true })
   await admin('addid', sid)
+  await admin('on')
   const target = targetKey(actor)
   await repo.write(s => {
     s.target[target].verified = false

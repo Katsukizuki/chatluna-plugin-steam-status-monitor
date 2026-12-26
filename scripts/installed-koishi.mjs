@@ -11,7 +11,7 @@ const mock=require('@koishijs/plugin-mock').default
 const sqlite=require('@koishijs/plugin-database-sqlite').default
 const plugin=require('koishi-plugin-steam-status-monitor')
 const root=process.cwd(), channel='test-channel'
-const config={instanceId:'probe',deliveryMode:'observe',notify_send_image:false,font_download_enabled:false}
+const config={instanceId:'probe',notify_send_image:false,font_download_enabled:false}
 globalThis.fetch=async()=>new Response(null,{status:404})
 
 await checkTrial(plugin)
@@ -36,6 +36,7 @@ async function boot(database, options={}, init=false) {
 const main=await boot('a',{},true)
 try {
   assert.match(await main.call('steam addid 12345678 <at id="u1"/> Foo'),/已添加/)
+  assert.match(await main.call('steam list'), /(?:base64,|base64:\/\/)iVBOR/)
   await checkCommands(main.call)
   await checkOpeningImage(main.call)
   const image=await main.call('steam test_presence_render 12345678 online')
@@ -47,7 +48,7 @@ for(let i=1;i<=3;i++) {
   const next=await boot('a')
   try {
     assert.match(await next.call('steam config'),/本群监控 未启用/)
-    assert.match(await next.call('steam list',1),/Foo/)
+    assert.match(await next.call('steam list text',1),/Foo/)
   } finally {await next.close()}
 }
 console.log('Installed Koishi 4.18.11 + mock 2.6.6 + SQLite 4.7.0, worker PNG, 3 cold restarts OK')
@@ -60,7 +61,7 @@ const started=performance.now()
 for (const [i,migrationMode] of ['stage','stage','none','activate','none'].entries()) {
   const next=await boot('recovery',{migrationMode,migrationFile,migrationDigest},i===0)
   try {
-    const text=await next.call('steam list',1)
+    const text=await next.call('steam list text',1)
     if (i<3) assert.match(text,/暂停/)
     else {
       if (i===3) {
@@ -70,8 +71,8 @@ for (const [i,migrationMode] of ['stage','stage','none','activate','none'].entri
         // Re-verify the channel from an admin session without enabling delivery.
         assert.match(await next.call('steam off'),/关闭/)
       }
-      assert.match(await next.call('steam list',1),/76561197972611406/)
-      assert.doesNotMatch(await next.call('steam list',1),/Foo/)
+      assert.match(await next.call('steam list text',1),/76561197972611406/)
+      assert.doesNotMatch(await next.call('steam list text',1),/Foo/)
       assert.equal((await next.rows('target'))[0].monitor,false)
     }
     assert.equal((await next.rows('watch')).length,1)

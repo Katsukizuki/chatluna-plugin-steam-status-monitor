@@ -112,7 +112,7 @@ test('P8 actions perform real CRUD, validate batch entries and avoid secret expo
   const b = {platform:'qq', selfId:'bot',user:'alice', nickname:'abc',sid}
   await call('bindings_add',b)
   await call('bindings_update',{...b,nickname:'updated'})
-  assert.equal((await call('bindings_list')).rows[0].verified,false)
+  assert.equal((await call('bindings_list')).rows[0].verified,true)
   await call('bindings_delete',b)
   await call('bindings_add',{type:'remark',sid,nickname:'另一个名字'})
   await call('bindings_delete',{type:'remark',sid})

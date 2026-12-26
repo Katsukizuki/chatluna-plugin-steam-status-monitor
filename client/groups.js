@@ -1,7 +1,7 @@
 import { avatar, btn, chip, empty, esc, status } from './ui'
 
 function row(player,i,group) {
-  const bindings=player.bindings.map((b,j)=>`<div class="account"><button data-action="edit-user" data-i="${i}" data-binding="${j}" class="subtle" title="修改账号昵称">${esc(b.user)}${b.nickname && b.nickname!=='*'?' · '+esc(b.nickname):''}${b.verified?'':' · 待核验'}</button>
+  const bindings=player.bindings.map((b,j)=>`<div class="account"><button data-action="edit-user" data-i="${i}" data-binding="${j}" class="subtle" title="${b.verified?'修改账号昵称':'直接绑定'}">${esc(b.user)}${b.nickname && b.nickname!=='*'?' · '+esc(b.nickname):''}${b.verified?'':' · 点击绑定'}</button>
     <button data-action="unbind" data-i="${i}" data-binding="${j}" class="danger" title="解除绑定" aria-label="解除 ${esc(b.user)} 的绑定">×</button></div>`).join('')
   return `<div class="player-row">
     <div class="player-name">${avatar(player)}<div><b>${esc(player.name)}</b>
@@ -31,12 +31,12 @@ export function rosterView({groups,selected,query,managed,single,result,pager,fi
       <div class="row">${group?btn('toggle-add','添加玩家','primary')+btn('toggle-batch','批量导入')+
         (managed?btn('group-monitor',group.monitor?'暂停监控':'开启监控'):'')+
         (canManage?btn('delgroup','删除群聊','danger'):''):''}</div></div>
-      ${group && !single?`<p class="gap">试点路由键 <code>${esc(group.id)}</code></p>`:''}
+      ${group && !single?`<p class="gap">群路由键 <code>${esc(group.id)}</code></p>`:''}
       ${group?`<div id="player-form" class="gap" hidden>
       <label>SteamID64、好友码或 Steam 社区资料链接<textarea name="ids" placeholder="输入玩家标识"></textarea></label>
       <div id="single-options" class="fields">${field('account','','绑定账号（选填）')+field('alias','','昵称或备注（选填）')}</div>
       <label id="batch-options" hidden>导入格式 <select name="format"><option value="ids">仅玩家标识，空格、逗号或换行分隔</option><option value="rows">每行一位玩家，格式为 玩家标识 [账号] [昵称]</option></select></label>
-      <p>填写账号后昵称用于绑定，仍需群内核验。仅写备注时账号填 - 。按行导入时可用 # 开头写注释。</p>
+      <p>填写平台账号后立即绑定，昵称可选。仅写备注时账号填 - 。按行导入时可用 # 开头写注释。</p>
       <div class="line"><p>每次最多 100 项，其他群已有的玩家会联动。</p>${btn('add','确认导入','primary')}</div></div>`:''}
       <div class="row search gap">${single?'':selector}<input name="query" placeholder="查找玩家、账号或 SteamID64" value="${esc(query)}">${btn('search','查找')}</div>
       <div class="player-row headings"><span>玩家</span><span>绑定账号</span><span>备注</span><span>状态</span><span>操作</span></div>

@@ -1,5 +1,7 @@
 import { advancedDefaults } from '../../core/src/config'
-import type { Translate } from './prices'
+import { steamStoreLink, type Translate } from './prices'
+import { resolve } from 'node:path'
+import { ExchangeRates } from './exchange-rates'
 import { scope } from './rollout'
 import { staleRankReply } from './ranking'
 import { Admin } from './admin'
@@ -25,11 +27,12 @@ export interface ChatSession {
   platform?: string
   selfId?: string
   content?: string
+  stripped?: { content?: string, hasAt?: boolean, appel?: boolean }
   messageId?: string
   bot?: Pick<Bot, 'selfId' | 'platform'>
   userId?: string
   username?: string
-  event?: { user?: { name?: string, avatar?: string }, member?: { nick?: string } }
+  event?: { user?: { name?: string, avatar?: string }, member?: { nick?: string, avatar?: string, user?: { avatar?: string } } }
   guildId?: string
   channelId?: string
   isDirect?: boolean
@@ -60,7 +63,7 @@ export function actorFrom(session: ChatSession, config: Config, koishi = false, 
     !!session.messageId && authority >= 3 &&
       (!config.admins.length || (identity.every(x => x && !x.includes(':')) && config.admins.includes(identity.join(':'))))
   const senderName = session.event?.member?.nick || session.event?.user?.name || session.username
-  const avatar = session.event?.user?.avatar
+  const avatar = session.event?.user?.avatar || session.event?.member?.user?.avatar || session.event?.member?.avatar
   return {
     platform, selfId, userId, admin, mentions, guildId: session.guildId,
     senderName: typeof senderName === 'string' && senderName !== userId ? senderName.slice(0, 128) : undefined,
@@ -91,7 +94,8 @@ type Shared = typeof globalThis & { [slot]?: Map<string, Active> }
 
 export function mount(raw: Partial<Config>, model: Model, database: Db, bots: () => Bot[], warn: (message: string) => void, translate?: Translate, dir?: string, log?: (message: string) => void,
   mode: 'normal' | 'readOnly' | 'managed' = 'normal') {
-  const config = configure(raw)
+  // Regular adapters follow group switches, including when an old host still passes rollout fields.
+  const config = configure(mode === 'normal' ? { ...raw, deliveryMode: 'live', pilotTargets: [] } : raw)
   const active = (globalThis as Shared)[slot] ??= new Map<string, Active>()
   const prior = active.get(config.instanceId)
   if (prior && !prior.draining) throw new Error('Steam 监控实例已加载，不能重复启动同一 instanceId。')
@@ -117,7 +121,14 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
   })
   const qq = monitor.deps.qq = new QQMenu(monitor, bots, request)
   const admin = new Admin(monitor, qq, cards)
-  const commands = new Commands(monitor, translate, request)
+  const exchangeRates = new ExchangeRates(resolve('data', 'steam-status-monitor', config.instanceId, 'exchange-rates.json'),
+    request, monitor.deps.now, monitor.signal)
+  const commands = new Commands(monitor, translate, request, () => exchangeRates.get())
+  function selectionText(session: ChatSession) {
+    const stripped = session.stripped
+    if (stripped?.hasAt && !stripped.appel) return ''
+    return (stripped?.content ?? session.content ?? '').trim()
+  }
   cards.gameName=id=>commands.prices.nameOf(id)
   async function enrichCard(card: Card, full = true) {
     if (!card.compact && !card.plain && card.games.length === 1) {
@@ -137,8 +148,22 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
     const c = monitor.settings()
     const card = preview || (c.notify_send_image ? replyCard(name, input, text) : undefined)
     if (!card) return plain(text)
-    const png = await render(card, c.owned_games_compact_cover_concurrency, monitor.signal).catch(() => '')
-    if (!monitor.signal.aborted) return (png ? '<img src="' + png + '"/>' : '') + (previewCommands.includes(name) && png ? '' : plain(text))
+    const png = await render(card, c.owned_games_compact_cover_concurrency, monitor.signal).catch(() => {
+      if (card.kind === 'list' && !monitor.signal.aborted) {
+        warn(cards.available ? 'Steam 玩家列表出图失败，已返回文字。请检查 /steam fonts 和渲染资源。'
+          : 'Steam 玩家列表缺少渲染资源，已返回文字。请重新安装完整插件包。')
+      }
+      return ''
+    })
+    if (monitor.signal.aborted) return
+    if (!png) return plain(text)
+    const image = '<img src="' + png + '"/>'
+    if (['list', 'alllist', 'game', 'rank'].includes(name)) return image
+    if (card.kind === 'price') {
+      const link = steamStoreLink(card.games[0]?.appid)
+      return link ? image + '\n' + link : image
+    }
+    return previewCommands.includes(name) ? image : image + plain(text)
   }
   registerTables(model)
   const entry: Active = {}
@@ -150,7 +175,10 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
     else await monitor.init()
   }).then(() => {
     if (monitor.signal.aborted) return false
-    if (mode === 'normal') monitor.start()
+    if (mode === 'normal') {
+      monitor.start()
+      exchangeRates.start(() => monitor.settings().price_compare_regions !== 'NONE')
+    }
     return true
   }, () => {
     warn('Steam 初始化失败，监控未启动。请检查数据库与迁移模式、路径、摘要及目标库。')
@@ -206,14 +234,19 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
         uncertain: deliveries.filter(x => x.status === 'uncertain').length,
       }
     },
+    pendingSelection(session: ChatSession) {
+      const text = selectionText(session)
+      if (/^[1-6]$/.test(text) && session.messageId && !monitor.signal.aborted && !monitor.paused &&
+        commands.prices.hasSelection(actorFrom(session, config))) return text
+    },
     async selection(session: ChatSession, koishi = false) {
-      const text = session.content?.trim() || ''
+      const text = selectionText(session)
       if (!/^[1-6]$/.test(text) || monitor.signal.aborted || !session.messageId || !await ready || monitor.paused) return
       const authority = await readAuthority(session)
       if (authority < 1 || monitor.signal.aborted) return
       const actor = actorFrom(session, config, koishi, authority)
       const state=repo.read(), service=monitor.serviceSignal
-      if (access(state,'price',actor.admin))return
+      if (access(state, 'price', actor.admin)) return
       if (!actor.userId || !actor.platform || !actor.selfId || !actor.channelId) return
       try {
         let card: Card | undefined
@@ -248,7 +281,7 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
       return entry.draining ??= (async () => {
         try {
           await monitor.stop()
-          await Promise.all([cards.idle(), net.close()])
+          await Promise.all([cards.idle(), exchangeRates.idle(), net.close()])
           await ready
           await repo.idle()
         } finally {

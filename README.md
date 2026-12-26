@@ -3,12 +3,14 @@
 [![npm 版本](https://img.shields.io/npm/v/chatluna-plugin-steam-status-monitor?logo=npm)](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)
 [![GitHub Release 版本（含预发布）](https://img.shields.io/github/v/release/Katsukizuki/chatluna-plugin-steam-status-monitor?include_prereleases&label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases)
 
+本版的按群推送、名单图片、查价改动和宿主配置见 [rc.15 发布说明](docs/release-rc.15.md)。
+
 在群里用 `/steam list` 看谁正在玩游戏，用 `/steam rank 昨日` 看昨天的游玩时长。管理员可以按群订阅玩家，让机器人在开局、结束、解锁成就或游戏入库时发出提醒。
 
 [npm 包主页](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](MIGRATION.md)
 
 > [!IMPORTANT]
-> **首次加载前请显式设置 `deliveryMode: "observe"`。** 常规入口省略此项时默认使用 `live`。本版供隔离试用，建议先用独立数据库、模拟机器人和无外网的测试环境。观察模式仍会写库、回复指令，也能访问已配置的外部服务。
+> **升级前请核对各群的监控开关。** 常规入口按群推送，旧版的观察或试点配置不再阻止消息发送。已开启的群会保留开启状态。首次试用建议使用独立数据库和模拟机器人。
 
 ## 功能特性
 
@@ -35,10 +37,10 @@
 npm install chatluna-plugin-steam-status-monitor
 ```
 
-如需本页介绍的实例选择功能，请核实安装版本为 `0.4.0-rc.14` 或更高。下列固定版本命令仅在对应版本已发布至 npm 后可用。
+如需本页介绍的引用选编号和查价卡片功能，请核实安装版本为 `0.4.0-rc.15` 或更高。下列固定版本命令仅在对应版本已发布至 npm 后可用。
 
 ```sh
-npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.14
+npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.15
 ```
 
 #### 从 GitHub Release 或本地安装
@@ -46,21 +48,21 @@ npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.14
 在 [GitHub Releases](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) 查找同版本预发布，下载 ChatLuna 安装包和 `SHA256SUMS`。若该版本尚未提供附件，可在对应源码目录按下文构建并取用 `dist/` 中的 ChatLuna 安装包。请核对清单里的完整文件名和摘要，在线附件还需与同一版本发布说明中的校验表核对。若有差异，请停止安装。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.14.tgz, .\SHA256SUMS | Format-List Path,Hash
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz, .\SHA256SUMS | Format-List Path,Hash
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
 校验通过后，把 `.tgz` 放入 ChatLuna 测试应用的根目录，在该目录运行以下命令。
 
 ```sh
-npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.14.tgz
+npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
 ```
 
 #### 配置并加载插件
 
-rc.13 的历史 GitHub 附件沿用旧包名。升级时核对加载路径，避免同时加载两份插件。保留原数据库、实例 ID、时区、投递阶段和宿主凭据，已有实例请勿直接套用新装示例。
+rc.13 的历史 GitHub 附件沿用旧包名。升级时核对加载路径，避免同时加载两份插件。保留原数据库、实例 ID、时区、群开关和宿主凭据，已有实例请勿直接套用新装示例。
 
-使用宿主的外部插件加载器时，按示例设置 `instanceId`、`timeZone` 和 `deliveryMode`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
+使用宿主的外部插件加载器时，按示例设置 `instanceId` 和 `timeZone`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
 
 ```js
 import * as steam from 'chatluna-plugin-steam-status-monitor'
@@ -68,7 +70,6 @@ import * as steam from 'chatluna-plugin-steam-status-monitor'
 const fiber = ctx.plugin(steam, {
   instanceId: 'trial',
   timeZone: 'Asia/Shanghai',
-  deliveryMode: 'observe',
 })
 await fiber.await()
 ```
@@ -77,11 +78,20 @@ await fiber.await()
 
 ### 2. 在模拟群验证权限
 
-以下示例使用 `/` 前缀，请按宿主设置调整。成员需要至少 1 级权限。管理员需要至少 3 级权限和有效消息 ID，配置了 `admins` 时还须在名单内。
+ChatLuna 的角色昵称和 Koishi 的指令昵称分别配置。要同时支持斜杠、无前缀和昵称调用，请在宿主 **Koishi 条目** 的 `config` 下合并以下设置，保留已有的前缀与昵称。
+
+```yaml
+prefix: ['/', '']
+nickname: ['机器人昵称']
+```
+
+将占位昵称替换为机器人的实际名称。先发 `/steam help`，收到 Steam 指令列表后再试昵称调用。若消息进入角色对话，检查 Koishi 条目的前缀和昵称是否已生效。
+
+成员需要至少 1 级权限。管理员需要至少 3 级权限和有效消息 ID，配置了 `admins` 时还须在名单内。
 
 | 操作人 | 发送指令 | 预期结果 |
 | --- | --- | --- |
-| 成员 | `/steam help`、`/steam config` | 看到可用指令、投递阶段 `observe` 和 Steam API 未配置提示 |
+| 成员 | `/steam help`、`/steam config` | 看到分组指令、本群监控状态和 Steam API 未配置提示 |
 | 成员 | `/steam addid 12345678` | 无权添加玩家 |
 | 管理员 | `/steam addid 12345678` | 好友码转换为 SteamID64，提示暂不轮询 |
 | 成员 | `/steam list text` | 看到本群名单，尚未获取玩家状态 |
@@ -99,19 +109,17 @@ await fiber.await()
 | 自定义资料链接 | `/steam addid https://steamcommunity.com/id/<自定义名称>`，需联网解析 |
 | 数字短链 | `/steam addid https://s.team/p/<SteamID64>` |
 
-要让玩家查询自己的游戏库，请管理员核对身份后发送 `/steam addid <玩家ID> @用户 [昵称]`。从聊天客户端选择群成员，确保适配器传入真实的 @ 提及。只写备注不会建立绑定。
+管理员可在「群与玩家」或「身份绑定」里将平台账号直接绑定到 SteamID64，保存后该账号即可查询玩家的游戏库。单个添加和批量导入时填写账号也会立即生效。请先核对平台、机器人和用户 ID。也可以在群里发送 `/steam addid <玩家ID> @用户 [昵称]`。从聊天客户端选择群成员，确保适配器传入真实的 @ 提及。只写备注不会建立绑定。
 
-首次通过指令在新群添加玩家，插件会自动开启监控。如果这个群之前已关闭监控，请用 `/steam on` 恢复。用 `/steam config` 检查开关，用 `/steam list` 查看状态。首次成功采样只记录当前状态，已经在玩的游戏不会触发开局提醒。
+新群只添加玩家时默认不推送。用 `/steam list` 查看图片名单，用 `/steam list text` 查看文字。名单查询独立于自动通知的图片开关，缺少渲染器或字体时会回退到文字。
 
-### 4. 试发通知
+`/steam list` 和 `/steam alllist` 顶栏优先显示发起者绑定的 Steam 头像。未绑定、没有自定义头像或加载失败时尝试使用发起者的 QQ 头像，两者都不可用时显示默认头像。
 
-| `deliveryMode` | 自动通知的发送范围 |
-| --- | --- |
-| `observe` | 暂停自动通知，仍会采样和记录昨日榜执行日。切换模式后不会补发当天错过的榜单，也不会清空全部旧队列 |
-| `pilot` | 仅向 `pilotTargets` 中核验过的群发送通知。每位试点玩家的主群和联动群都要列入，缺少任一关联群会暂停整批试点投递 |
-| `live` | 按实例内的群开关、订阅和通知设置发送，常规入口默认使用此模式 |
+### 4. 开启本群推送
 
-要在测试群接收自动通知，先打开 [WebUI 管理页](#webui-管理页)，在「群与玩家」中选中目标群，复制完整的「试点路由键」。在宿主配置中将每个键作为一个字符串放进 `pilotTargets` 数组，再把 `deliveryMode` 改为 `pilot`。试点期间要发送全局昨日榜，还需纳入实例内所有群，并开启接收群的监控。
+1. 管理员在目标群发送 `/steam on`，再用 `/steam config` 确认本群监控已启用。管理员也可以在管理页的「推送」中切换已核验群的开关。
+2. 首次成功采样只建立基线，之后游戏开始或结束时按通知开关和静默时段推送。主群与联动群分别开启，多个群订阅同一玩家时共用一次轮询。
+3. `/steam off` 暂停本群所有自动推送，包括昨日榜，保留名单和排行订阅。再次开启后不会补发暂停期间的通知。如需取消排行订阅，请使用 `/steam rank_on del`。
 
 先在测试群核对接收对象、发图权限、发送回执、退群和重启后的行为。常规入口按已保存的路由选择机器人，不会在线核验 OneBot 群成员关系。
 
@@ -125,15 +133,25 @@ await fiber.await()
 | --- | --- |
 | `/steam help`、`/steam config` | 查看可用指令、监控开关和配置摘要，不显示密钥 |
 | `/steam list [text]` | 查看本群主监控和联动玩家的状态，追加 `text` 只看文字 |
-| `/steamwho @用户`、`/在干嘛 @用户` | 即时查询一名已核验绑定且本群已订阅的玩家 |
+| `/steamwho @用户`、`/在干嘛 @用户` | 即时查询一名已绑定且本群已订阅的玩家 |
 | `/steam openbox <玩家ID>` | 查看 Steam 公开资料 |
 | `/steam mygames [关键词]` | 查询本人绑定的游戏库。无关键词时显示总数和最近入库，有关键词时按名称检索 |
-| `/steam rank [范围] [text]` | 查看本群时长排行，默认今日。范围可用 `昨日`、`7`、`week` 或 `month`，数字最多取 365 天 |
-| `/steam game <AppID>` | 查看商店详情，例如 `/steam game 730` |
+| `/steam rank [范围] [text]` | 查看本群时长排行，默认今日。出图成功只发图片，追加 `text` 只看文字。范围可用 `昨日`、`7`、`week` 或 `month`，数字最多取 365 天 |
+| `/steam game <AppID>` | 查看商店详情，例如 `/steam game 730`。出图成功只发图片 |
 | `/steam price <游戏名或商店链接>` | 最多列出 6 个候选。请在 180 秒内由本人在原会话回复编号，例如发送 `2` 或 `/steam price 2` 选择第 2 项 |
 | `/steam px <游戏名或商店链接>` | 直接查询首个匹配结果，例如 `/steam px Portal 2` |
 
 **个人游戏库建议在私聊中查询。** 在群内使用 `/steam mygames` 时，群成员也能看到回复。ChatLuna 工具 `steam_owned_games` 仅在能确认单一发送者身份的私聊中查询本人游戏库，需要 `tools`、`permissions` 服务和 `tool:steam_owned_games` 权限。
+
+### 查价与地区对比
+
+发送 `/steam price 幻兽帕鲁`。多个结果时只发文字候选。本人在 180 秒内向同一机器人、同一会话发送 `1`，或在 QQ 引用候选列表并回复 `@机器人 1`、`@机器人 /steam price 1`。请用客户端的提及功能。选中后该列表失效。单个结果直接出价，`/steam px` 始终取首项。
+
+- **图片与链接**。开启 `notify_send_image` 后，查价成功会发送一张卡片。确认 Steam AppID 后，卡片下方另起一行显示商店链接。关闭图片或渲染失败时，仍会返回完整文字报价和已知链接。自动通知的 `notify_send_text` 不影响这一回退。
+- **商店资料与折扣**。启用 ITAD 后，插件仅为缺少 AppID 的选中项补查映射。Steam 商店资料或映射不可用时，仍可查看 ITAD 报价。第三方折扣使用对应商家的报价。
+- **史低折扣**。Steam 史低优先显示 ITAD 提供的有效正折扣。折扣缺失或为 0 时，先按当时的原价计算。若无法算出正折扣，只有史低与现价相同才沿用当前折扣，否则按同区、同币种的 Steam 现行原价估算。缺少可用依据时只显示史低金额。例如，史低为 ¥24.99、当时原价也是 ¥24.99、现行原价为 ¥149 时，卡片显示 `-83%`，表示史低比现行原价低约 83%。
+- **人民币参考价**。例如将 `price_region` 设为 `CN`、`price_compare_regions` 设为 `HK`。卡片对比区将现价和可用原价折成人民币，价差百分比以较低价为基准。低价为零时只显示金额。文字保留各区原币报价。
+- **汇率缓存**。常规入口启用对比后从 Frankfurter（`api.frankfurter.dev`）获取参考汇率。成功后缓存 6 小时，刷新失败继续使用上次成功值，15 分钟后可重试。持久化 `data/steam-status-monitor/<instanceId>/exchange-rates.json` 可在重启后复用。没有可用汇率时保留原币，不计算跨币种价差。
 
 ### 管理员指令
 
@@ -146,7 +164,7 @@ await fiber.await()
 | `/steam addid <玩家ID> [@用户] [备注]` | 新增主监控，已在其他群监控的玩家会建立联动。批量添加可用中英文逗号分隔，逗号前后不加空格，最多 100 项。绑定时只能指定一名玩家和一名用户 |
 | `/steam delid <玩家ID> [频道ID]` | 删除订阅。移除主监控时，已有联动群可接管。删除最后一条订阅会清除绑定、备注和游戏库快照 |
 | `/steam push_group <玩家ID>`、`/steam delpush_group <玩家ID> [频道ID]` | 将当前群加入联动，或移除指定联动，省略频道 ID 时操作本群 |
-| `/steam on`、`/steam off` | 开启或关闭本群监控，重启后保留。关闭时会清除本群主监控玩家尚未结算的游戏记录，昨日榜须另行取消 |
+| `/steam on`、`/steam off` | 开启或暂停本群监控和推送，重启后保留。最后一个监控群关闭时清除该玩家尚未结算的游戏记录 |
 | `/steam alllist [text]`、`/steam allrank [范围] [text]` | 跨群去重查看玩家状态或游玩时长 |
 
 #### 排行、成就与游戏库
@@ -177,7 +195,7 @@ await fiber.await()
 <details>
 <summary>卡片预览指令（管理员）</summary>
 
-预览可单独指定主题，不改变全局设置。上下线卡片使用 `glass` 主题。
+管理员可用 `/steam help 预览` 查看测试指令。预览可单独指定主题，不改变全局设置。上下线卡片使用 `glass` 主题。
 
 | 指令 | 可选参数 |
 | --- | --- |
@@ -221,18 +239,17 @@ await fiber.await()
 
 ### 宿主设置
 
-密钥、服务地址、实例、时区、管理员和投递模式由宿主管理，不能通过 `/steam set` 修改。密钥请保存在宿主私有配置中，避免出现在群聊、截图和仓库里。
+密钥、服务地址、实例、时区、管理员由宿主管理，不能通过 `/steam set` 修改。密钥请保存在宿主私有配置中，避免出现在群聊、截图和仓库里。
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
 | `instanceId` | `default` | 区分实例，用 1–48 位字母、数字、下划线或连字符。首次启动后保持稳定 |
 | `timeZone` | `Asia/Shanghai` | 决定静默时段、统计日和每日推送时间 |
-| `deliveryMode`、`pilotTargets` | `live`、`[]` | 自动通知模式和试点路由键数组，首次试用请改为 `observe` |
 | `admins` | `[]` | 可选的指令管理员名单，每项格式为 `platform:selfId:userId`。仍需满足宿主等级要求 |
 | `steam_api_key` | 空 | 状态轮询、成就、游戏库和自定义资料链接解析需要 [Steam Web API Key](https://steamcommunity.com/dev/apikey) |
 | `sgdb_api_key` | 空 | 可选的 [SteamGridDB Key](https://www.steamgriddb.com/profile/preferences/api)，用于获取封面 |
-| `itad_api_key` | 空 | 启用 ITAD 查价增强。留空时使用 Steam 商店 |
-| `price_translation_model` | 空 | 启用 ITAD 且中文搜索无结果时，尝试用 ChatLuna 的 `ai` 服务翻译游戏名再搜索 |
+| `itad_api_key` | 空 | 可在 [ITAD 应用页](https://isthereanydeal.com/apps/) 申请。留空时使用 Steam 商店 |
+| `price_translation_model` | 空 | 填 ChatLuna `ai` 服务已注册的完整模型地址，如 `provider:model-name`。留空关闭中文标题翻译 |
 
 ### 监控与通知
 
@@ -241,7 +258,7 @@ await fiber.await()
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
 | `fixed_poll_interval` | `0` | 固定间隔，0–86400 秒。0 使用智能轮询 |
-| `smart_poll_intervals` | `1,3,5,10,20,30` | 六档间隔，每项 1–1440 分钟 |
+| `smart_poll_intervals` | `1,3,5,10,20,30` | 按游戏中、在线或离线 12 分钟内、3 小时内、24 小时内、48 小时内、更久的顺序填写，每项 1–1440 分钟 |
 | `retry_times`、`detailed_poll_log` | `3`、`true` | Steam API 重试次数（0–5）和详细轮询日志开关。游戏库请求单独处理 |
 | `max_group_size` | `20` | 每群主监控人数上限，范围 1–5000 |
 | `game_filter_mode`、`game_filter_ids` | `全部游戏`、空 | 可选 `全部游戏`、`白名单`、`黑名单`。AppID 用逗号分隔，空列表不拦截 |
@@ -256,7 +273,7 @@ await fiber.await()
 <details>
 <summary>游戏库与新入库播报</summary>
 
-首次同步只记录已有游戏。此后即使关闭入库播报，插件仍会同步已开启监控并通过核验的主群玩家。要启用播报，发送 `/steam set enable_owned_games_notify true`。
+首次同步只记录已有游戏。此后即使关闭入库播报，只要还有已核验的群开启监控，插件仍会同步对应的玩家。要启用播报，发送 `/steam set enable_owned_games_notify true`。
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -297,7 +314,7 @@ await fiber.await()
 | `steam_api_base`、`steam_store_base`、`sgdb_api_base`、`itad_api_base` | 空 | 默认使用各自的官方地址。自定义地址仅使用可信的 HTTPS 服务，不含凭据、查询参数或片段 |
 | `enable_proxy`、`proxy_url` | `false`、空 | 支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H 代理 |
 | `ssl_ca_file` | 空 | 可选的 PEM 格式 CA 证书文件路径 |
-| `font_download_enabled` | `false` | 控制自动和手动下载。插件不附带字体，默认使用系统字体 |
+| `font_download_enabled` | `true` | 首次渲染缺少受管字体时自动下载并校验 CJK 字体包。设为 `false` 禁止自动和手动下载，仍可使用内置和已安装字体 |
 | `font_pack_url`、`font_download_timeout_sec` | 空、`600` | 自定义 HTTPS 字体包地址及下载超时秒数，仍会校验字体清单 |
 | `migrationMode`、`migrationFile`、`migrationDigest` | `none`、空、空 | 迁移或备份时按[离线迁移指南](docs/migration-cli.md)和[升级与回退指南](MIGRATION.md)设置 |
 
@@ -314,7 +331,7 @@ await fiber.await()
 
 ### 管理操作
 
-- 在「群与玩家」管理名单、批量导入和查看联动关系，在「身份绑定」核对或解除绑定。后台新增的群初始停用。常规入口下，添加玩家后请在目标群发送 `/steam on` 核验并开启监控。
+- 在「群与玩家」管理名单、批量导入和查看联动关系，在「身份绑定」添加、修改或解除绑定。后台新增的群初始停用。常规入口下，添加玩家后请在目标群发送 `/steam on` 核验并开启监控。
 - 在「推送」分别设置各群的监控、成就和昨日榜，切换排行共享范围前先核对接收群。
 - 在「设置」管理普通参数。宿主提供 `chatluna_config` 和可用的 `chatluna_credentials` 时，也可单独保存 Steam、SteamGridDB 和 ITAD 密钥。
 - 在「权限与诊断」检查指令权限和服务连接。在「概览」「甘特图」「热力图」查看玩家活跃时间和游玩分布。
@@ -332,9 +349,17 @@ await fiber.await()
 
 ## 常见问题
 
+**升级后出现 `duplicate tool name: steam_owned_games` 怎么办？**
+
+核对启动日志的实际加载路径。同一实例只启用一个入口。切到 npm 包前先停用旧的外部入口，等待卸载完成，再启用保留的条目。不要同时注册 npm 包、外部脚本或独立 Koishi 插件。
+
+**英文名有候选，中文名却查不到？**
+
+先用 `/steam price Palworld` 验证 ITAD 搜索。若已配置 `itad_api_key`，请确认宿主提供 `ai` 服务，并在 Steam 插件配置中填写 `price_translation_model: 'provider:model-name'`，用宿主中可调用的完整模型地址替换示例。启用后，只有 ITAD 对中文标题明确返回空列表时才会把标题交给模型，得到可用的英文标题后重查一次。已有结果、鉴权失败、限流或响应异常均不触发翻译。
+
 **能查到玩家状态，为什么群里没有通知？**
 
-先用 `/steam config` 核对投递模式、本群监控和静默时段。`observe` 会抑制自动通知。`pilot` 还要检查试点范围是否完整。首次采样不会补发开局提醒，联动群还需确认主群正在监控。若状态长期没有刷新，可在「权限与诊断」测试 Steam 连接并检查玩家资料是否公开。
+先用 `/steam config` 核对本群监控、通知开关和静默时段。确认已设置 Steam 密钥，再在要接收通知的群内发送 `/steam on`。首次采样不会补发开局提醒。若状态长期没有刷新，可在「权限与诊断」测试 Steam 连接并检查玩家资料是否公开。
 
 **为什么正在玩的游戏没有计入排行？**
 
@@ -342,7 +367,13 @@ await fiber.await()
 
 **有文字却没有图片，或图片缺字怎么办？**
 
-检查 `notify_send_image`、平台发图权限和可选依赖 `@resvg/resvg-js`。安装可用的中文系统字体，或用 `/steam fonts` 查看受管字体。需要下载字体时请先核实[素材来源和使用条件](NOTICE.md)，再由宿主开启 `font_download_enabled`。
+`/steam list` 和 `/steam alllist` 有玩家时默认发送图片，追加 `text` 可看文字。若只收到文字，请检查平台发图权限、插件日志和安装包内的 `lib/assets` 是否完整。商店详情、查价与排行还需打开 `notify_send_image`。关闭图片或渲染失败时回退为文字。
+
+正常安装时会自动安装 `@resvg/resvg-js`。如果原生模块缺失或无法加载，插件会使用包内的 WebAssembly 渲染器。两种方式均可直接使用内置的基础中文字体，容器无需手动补装渲染依赖或系统字体。
+
+首次渲染时默认在后台下载并校验完整 CJK 字体包。`/steam fonts` 的数字只统计受管字体，显示 `0/5` 时内置字体仍可使用。`/steam fonts clean` 不会删除内置字体。请核实[素材来源和使用条件](NOTICE.md)，需要重试时执行 `/steam fonts download`。离线环境可将 `font_download_enabled` 设为 `false`。
+
+如需离线添加完整受管字体包，在宿主工作目录的 `data/steam-status-monitor/<instanceId>/fonts/<zip.sha256>/` 下放置已获授权的受管字体。目录名取自当前包 `lib/assets/manifest.json` 的 `zip.sha256`。按 `files` 逐个核对文件名、字节数 `size` 和 SHA-256。全部匹配后，在该目录写入 `.installed`，内容为 `zip.sha256` 的值，不加换行或 BOM。持久化实例数据目录，重载插件清除字体检测缓存，用 `/steam fonts` 核对当前实例为 `5/5`，再查价验证中文 PNG。
 
 **如何停用或迁移？**
 
@@ -350,12 +381,12 @@ await fiber.await()
 
 ## 依赖与开发
 
-本次预发布仅提供 ChatLuna v2 安装包。命令、工具和 WebUI 已在 ChatLuna `2.0.0-alpha.0` 隔离环境中验证，真实消息平台、退群处理和完整部署流程仍需在目标环境验收。
+本次预发布仅提供 ChatLuna v2 安装包。目标宿主为 ChatLuna `2.0.0-alpha.0`。新版归档的真实消息平台、退群处理和完整部署流程仍需在目标环境验收。
 
 | 组件 | 依赖或职责 |
 | --- | --- |
 | [ChatLuna 适配器](packages/chatluna/src/index.ts) | Cordis `^4.0.0-rc.12`。按需使用 `@chatluna/schema`、`@chatluna/tool`、`@chatluna/ui-server`，版本均为 `2.0.0-alpha.0` |
-| [运行库](packages/chatluna/package.json) | `fflate ^0.8.2`、`socks ^2.8.11`、`undici ^7.30.5`。图片渲染可选 `@resvg/resvg-js ^2.6.2` |
+| [运行库](packages/chatluna/package.json) | `fflate ^0.8.2`、`socks ^2.8.11`、`undici ^7.30.5`。图片渲染使用 `@resvg/resvg-js ^2.6.2`，内置 WebAssembly 备用渲染器 |
 | `packages/core/`、`packages/runtime/` | 配置校验、玩家状态、轮询、通知、排行、游戏库及图片渲染 |
 | `client/`、`packages/importer/` | WebUI 管理页、旧数据检查与迁移 |
 | [Koishi 适配器](packages/koishi/README.md) | 保留源码供开发和兼容性回归，本次未单独分发 |
@@ -386,7 +417,7 @@ npm run test:ui
 每个实例只加载一个入口。常规安装使用 `apply`，自建集成还可选择以下接口。
 
 - `createTrial` 在内存中按需采样，不发送消息。
-- `mountPilot` 只在指定单群响应 `help`、`config`、`list` 和 `rank`，与常规入口的 `deliveryMode: "pilot"` 用途不同。
+- `mountPilot` 只在指定单群响应 `help`、`config`、`list` 和 `rank`，始终禁止自动推送。
 - `mountLive` 需要调用方提供实例、私有 Steam 凭据、授权玩家、机器人路由和群核验函数。核验应覆盖当前登录身份、平台、机器人和群成员关系，失败时返回空结果。调用 `start()` 启动，卸载时等待 `dispose()`。空库首次启动会为指定主群开启监控、成就和昨日榜。
 - `manageGroups: true` 允许管理员审批多个群。新增群的监控、成就和排行默认关闭，跨群排行共享需在后台确认。受管入口不支持 QQ 菜单操作。`scripts/p13-native.mjs` 仅示范设置事务的接入方式，依赖宿主集成。
 

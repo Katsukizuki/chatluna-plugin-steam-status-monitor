@@ -152,3 +152,48 @@ test('Store detail preserves Chinese and English titles and separate review coun
   assert.match(detail!.details.reviews![0], /95%/)
   assert.match(detail!.details.reviews![1], /89%/)
 })
+
+test('list and alllist use the requesting account, prefer Steam and fall back to the same QQ user', async t => {
+  const { Cards } = await import('../packages/runtime/src/cards')
+  const { monitor, repo } = await fixture()
+  const commands = new Commands(monitor)
+  const qq = 'https://q1.qlogo.cn/g?b=qq&nk=12345678&s=100'
+  const steam = 'https://avatars.steamstatic.com/profile.jpg'
+  const user = actorFrom({...actor, userId:'12345678', messageId:'m', user:{authority:3},
+    event:{member:{nick:'请求者', user:{avatar:qq}}}}, configure())
+  monitor.deps.steam.summaries = async () => [{ steamid:sid, avatar:steam }]
+  const cards: Card[] = []
+  const collect = async (c: Card) => { cards.push(c) }
+  await commands.execute(user, 'list', '', collect)
+  const unbound = cards.pop()!
+  assert.equal(unbound.avatar, undefined)
+  assert.equal(unbound.senderAvatar, qq)
+  assert.equal(unbound.senderQQ, user.userId)
+  await repo.write(s => { s.binding[userKey(user, user.userId)] = {sid, nickname:'*', verified:true} })
+  const hits: string[] = []
+  const media = new Cards(async url => { hits.push(String(url)); return new Response(null, {status:503}) })
+  t.mock.method(media, 'avatar', async (url?: string) => url === steam ? 'steam-image' : '')
+  for (const cmd of ['list','alllist']) {
+    await commands.execute(user, cmd, '', collect)
+    const card = cards.pop()!
+    assert.equal(card.title, '请求者')
+    assert.equal(card.avatar, steam)
+    assert.equal(await media['headerAvatar'](card, signal), 'steam-image')
+  }
+  assert.equal(hits.length, 0)
+  await media['headerAvatar']({...unbound, senderAvatar:'https://example.invalid/other.png'}, signal).catch(() => '')
+  assert.deepEqual(hits, [qq])
+  const { Resvg } = await import('@resvg/resvg-js')
+  const png = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="8" fill="blue"/></svg>').render().asPng()
+  const fallback = new Cards(async url => {
+    hits.push(String(url))
+    return String(url) === qq ? new Response(new Uint8Array(png)) : new Response(null, {status:503})
+  })
+  const avatar = await fallback['headerAvatar']({...unbound, avatar:steam}, signal)
+  assert.equal(avatar, 'data:image/png;base64,' + png.toString('base64'))
+  assert.deepEqual(hits, [qq,steam,qq])
+  for (const theme of ['glass','classic'] as const) {
+    const svg = layout({...unbound, theme}, {covers:[], avatar})
+    assert.ok(svg.includes(avatar))
+  }
+})

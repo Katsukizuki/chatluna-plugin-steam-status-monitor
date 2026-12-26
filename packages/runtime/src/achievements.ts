@@ -26,7 +26,7 @@ export function changeSource(s: State, sid: string, group?: string) {
 
 function interested(s: State, sid: string) {
   const source = s.target[s.watch[sid]?.primary]
-  return source?.verified && source.monitor && targets(s, sid).some(id => {
+  return source?.verified && targets(s, sid).some(id => {
     const dest = s.target[id]
     return dest?.verified && dest.monitor && dest.achievement
   })

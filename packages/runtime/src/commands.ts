@@ -1,11 +1,13 @@
+import { helpText } from './help'
 import { previewCommands, preview } from './previews'
 import type { Card } from '../../core/src/state'
 import { Prices, type Translate } from './prices'
+import type { CnyRates } from './exchange-rates'
 import { setRankScope, setRankSubscription } from './ranking'
 import { changeSource } from './achievements'
 import { randomUUID } from 'node:crypto'
 import { setting, UserError } from '../../core/src/config'
-import { displayName, isPlatformAccount, members, rankPlayers, rankCard, rankLines, route, targetKey, targets, userKey, type Actor, type State } from '../../core/src/state'
+import { displayName, isPlatformAccount, members, monitored, rankPlayers, rankCard, rankLines, route, targetKey, targets, userKey, type Actor, type State } from '../../core/src/state'
 import { calendar, parseAppIds } from '../../core/src/rules'
 import { gameId, online } from '../../core/src/game'
 import { resolveId, SteamError } from './steam'
@@ -23,6 +25,7 @@ export function queryChanged(before: State, after: State, actor: Actor, name: st
     const ids = new Set(members(s, cmd==='alllist'||cmd==='mygames' ? undefined : key))
     const t = s.target[key]
     return JSON.stringify([t?.createdAt,t?.verified,s.settings.approvedGroups?.includes(key),
+      s.binding[userKey(actor, actor.userId)], viewerSid(s, actor),
       Array.from(ids, id=>[id,s.watch[id].version,targets(s,id),s.remark[id]]),
       Object.entries(s.binding).filter(([,b])=>ids.has(b.sid))])
   }
@@ -44,7 +47,7 @@ const needsGroup = new Set(['steamwho', '在干嘛', 'achievement_on', 'achievem
 function ensureGroup(s: State, actor: Actor, now: number) {
   const key = targetKey(actor)
   if (s.settings.approvedGroups && (!s.settings.approvedGroups.includes(key) || !s.target[key]?.verified)) throw new UserError('该群未获授权。')
-  return s.target[key] ??= { ...route(actor), monitor: true, achievement: true, verified: true, createdAt: now }
+  return s.target[key] ??= { ...route(actor), monitor: false, achievement: true, verified: true, createdAt: now }
 }
 
 function lookup(s: State, target: string, current: string) {
@@ -87,6 +90,30 @@ function clearPlan(s: State, group: string | undefined, reset: boolean) {
   return { ids, whole, impact, details, routes }
 }
 
+function resetWatch(s: State, sid: string) {
+  s.watch[sid].version = randomUUID()
+  s.watch[sid].next = 0
+  changeSource(s, sid)
+  delete s.presence[sid]
+  delete s.playing[sid]
+}
+
+export function setGroupMonitor(s: State, key: string, enabled: boolean) {
+  const target = s.target[key]
+  if (target.monitor === enabled) return
+  const ids = members(s, key)
+  const active = new Set(ids.filter(sid => monitored(s, sid)))
+  target.monitor = enabled
+  for (const sid of ids) {
+    // Switching one destination must not interrupt a session in another group.
+    if (active.has(sid) !== monitored(s, sid)) resetWatch(s, sid)
+    else if (!targets(s, sid).some(k => s.target[k]?.monitor && s.target[k].achievement)) changeSource(s, sid)
+  }
+  if (!enabled) for (const [id, d] of Object.entries(s.delivery)) {
+    if (d.target === key && d.status === 'queued') delete s.delivery[id]
+  }
+}
+
 export function remove(s: State, sid: string, key: string, now: number, whole = false) {
   const w = s.watch[sid]
   if (!w || !targets(s, sid).includes(key)) throw new UserError('本群未订阅此玩家。')
@@ -95,7 +122,9 @@ export function remove(s: State, sid: string, key: string, now: number, whole = 
   }
   const links = s.link[sid] || []
   if (w.primary !== key) {
+    const active = monitored(s, sid)
     s.link[sid] = links.filter(x => x !== key)
+    if (active && !monitored(s, sid)) resetWatch(s, sid)
     return '已移除联动。'
   }
   if (!whole && links.length) {
@@ -119,14 +148,23 @@ export function remove(s: State, sid: string, key: string, now: number, whole = 
   return '已移除监控。'
 }
 
-function listCard(s: State, ids: string[], actor: Actor, now: number, global = false): Card {
+function viewerSid(s: State, actor: Actor) {
   const viewer = s.binding[userKey(actor, actor.userId)]
-  const sid = viewer && viewer.verified !== false && (global || targets(s,viewer.sid).includes(targetKey(actor))) ? viewer.sid : undefined
+  if (!viewer || viewer.verified === false) return
+  return targets(s, viewer.sid).some(key => {
+    const t = s.target[key]
+    return t?.verified && t.platform === actor.platform && t.selfId === actor.selfId &&
+      (!s.settings.approvedGroups || s.settings.approvedGroups.includes(key))
+  }) ? viewer.sid : undefined
+}
+
+function listCard(s: State, ids: string[], actor: Actor, now: number, global = false): Card {
+  const sid = viewerSid(s, actor)
   const players = ids.map(id => {
     const w = s.watch[id], p = w?.snapshot, game = gameId(p?.gameid)
     const session = s.playing[id]
     const status = game ? 'playing' : ['offline', 'online', 'busy', 'away', 'snooze', 'online', 'online'][Number(p?.personastate)] || 'error'
-    const minutes = game ? session?.gameId === game ? Math.max(0, (now - session.startedAt) / 60000) : 0 : undefined
+    const minutes = game && session?.gameId === game ? Math.max(0, (now - session.startedAt) / 60000) : undefined
     const lastSeen = status === 'offline' && p?.lastlogoff ? '上次在线 ' + Math.max(0, (now/1000-p.lastlogoff)/3600).toFixed(1)+' 小时前' : undefined
     const meta = global ? '群 ' + (s.target[w.primary]?.channelId || '未知') + ' · 下次轮询 ' +
       Math.max(0, Math.ceil((w.next - now) / 60000)) + ' 分钟后' : undefined
@@ -135,8 +173,9 @@ function listCard(s: State, ids: string[], actor: Actor, now: number, global = f
   })
   const order = ['playing', 'online', 'busy', 'snooze', 'away', 'offline', 'error']
   players.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
-  return { kind: 'list', title: actor.senderName || (sid ? displayName(s, sid) : 'Steam 状态监控'),
+  return { kind: 'list', title: actor.senderName || (sid && ids.includes(sid) ? displayName(s, sid) : 'Steam 状态监控'),
     games: [], players: players.slice(0, 60), total: players.length, senderAvatar: actor.senderAvatar,
+    senderQQ: ['onebot', 'qq'].includes(actor.platform) && /^[1-9]\d{4,11}$/.test(actor.userId) ? actor.userId : undefined,
     avatar: sid ? s.watch[sid]?.snapshot?.avatar : undefined }
 }
 
@@ -171,8 +210,8 @@ export function updateSetting(m: Monitor, draft: State, key: string, value: unkn
 export class Commands {
   private confirmations = new Map<string, { code: string, expires: number, impact: string }>()
   readonly prices: Prices
-  constructor(readonly monitor: Monitor, translate?: Translate, request?: typeof fetch) {
-    this.prices = new Prices(() => monitor.settings(), monitor.deps.now, monitor.signal, translate, request)
+  constructor(readonly monitor: Monitor, translate?: Translate, request?: typeof fetch, rates?: () => Promise<CnyRates>) {
+    this.prices = new Prices(() => monitor.settings(), monitor.deps.now, monitor.signal, translate, request, rates)
   }
 
   async execute(actor: Actor, name: string, raw = '', render?: (card: Card) => Promise<void>) {
@@ -193,8 +232,9 @@ export class Commands {
         if (render) await render(card)
         return [card.title, ...card.games.map(g => g.name), ...(card.lines || [])].join('\n')
       }
-      const allowImage = this.monitor.settings().notify_send_image && !(/\btext\b/i.test(raw) &&
-        ['list', 'alllist', 'rank', 'allrank', 'achievement_blacklist'].includes(name))
+      const list = name === 'list' || name === 'alllist'
+      const textOnly = /\btext\b/i.test(raw) && (list || ['rank', 'allrank', 'achievement_blacklist'].includes(name))
+      const allowImage = !textOnly && (list || this.monitor.settings().notify_send_image)
       const output = await this.handle(actor, name, raw.trim(), allowImage ? render : undefined)
       return queryChanged(state, this.monitor.deps.repo.read(), actor, name) ? '' : output
     } catch (err) {
@@ -228,14 +268,11 @@ export class Commands {
     }
     if (name === 'fonts') return this.monitor.deps.media?.fonts?.command(input, signal) ?? '当前环境无字体清单，使用系统字体。'
     if (name === 'steam清除缓存') return '已清除 ' + (this.monitor.deps.media?.clear() || 0) + ' 项图片缓存。'
-    if (name === 'help') {
-      const commands = (actor.admin ? allCommands : memberCommands).filter(x => !access(s,x,actor.admin) && !['steamwho', '在干嘛', 'steam清除缓存'].includes(x))
-      return 'Steam 状态监控\nsteam ' + commands.join(' / ') + (access(s,'steamwho',actor.admin)?'':'\nsteamwho @用户 或 在干嘛 @用户') + (!access(s,'steam清除缓存',actor.admin) ? '\nsteam清除缓存' : '')
-    }
+    if (name === 'help') return helpText(key => !access(s, key, actor.admin), input)
     if (name === 'config') {
       return ['Steam 状态监控', '轮询模式 ' + (c.fixed_poll_interval ? '固定' : '智能'),
         '文字通知 ' + (c.notify_send_text ? '开启' : '关闭'), '静默时段 ' + c.notify_quiet_hours,
-        '投递阶段 ' + c.deliveryMode, '图片主题 ' + c.image_render_style, '本群成就 ' + (c.enable_achievement_poll && s.target[key]?.achievement ? '已启用' : '未启用'),
+        '图片通知 ' + (c.notify_send_image ? '开启' : '关闭'), '图片主题 ' + c.image_render_style, '本群成就 ' + (c.enable_achievement_poll && s.target[key]?.achievement ? '已启用' : '未启用'),
         '游戏库通知 ' + (c.enable_owned_games_notify ? '开启' : '关闭'),
         '价格地区 ' + (c.price_region || '按货币选择') + ' · ' + (c.itad_api_key ? 'ITAD + Steam' : 'Steam'),
         '本群监控 ' + (s.target[key]?.monitor ? '已启用' : '未启用'),
@@ -307,10 +344,15 @@ export class Commands {
       const ids = members(s, name === 'list' ? key : undefined)
       const current = { ...s, watch: { ...s.watch } }
       if (c.steam_api_key) {
-        for (let i = 0; i < ids.length; i += 100) {
-          const batch = ids.slice(i, i + 100)
+        const viewer = render && ids.length ? viewerSid(s, actor) : undefined
+        const query = viewer && !ids.includes(viewer) && !s.watch[viewer]?.snapshot?.avatar ? [...ids, viewer] : ids
+        for (let i = 0; i < query.length; i += 100) {
+          const batch = query.slice(i, i + 100)
           const fresh = await steam.summaries(batch, signal).catch(() => [])
-          for (const p of fresh) current.watch[p.steamid] = { ...s.watch[p.steamid], snapshot: p }
+          for (const p of fresh) {
+            const previous = s.watch[p.steamid]
+            if (previous) current.watch[p.steamid] = { ...previous, snapshot: { ...p, avatar: p.avatar || previous.snapshot?.avatar } }
+          }
         }
       }
       if (signal.aborted || queryChanged(s,repo.read(),actor,name)) return ''
@@ -321,7 +363,7 @@ export class Commands {
       if(actor.mentions.length>1)return '请只指定一名玩家。'
       const user=actor.mentions[0]||(isPlatformAccount(input)?input:'')
       const binding = user && s.binding[userKey(actor, user)]
-      if(!binding||binding.verified===false||!s.watch[binding.sid])return '请 @已绑定 Steam 的用户或填写已核验的平台账号。'
+      if(!binding||binding.verified===false||!s.watch[binding.sid])return '请 @已绑定 Steam 的用户或填写已绑定的平台账号。'
       if (!s.target[key]?.verified || !targets(s, binding.sid).includes(key) || (s.settings.approvedGroups && !s.settings.approvedGroups.includes(key))) return '本群未订阅此玩家。'
       const p = (await steam.summaries([binding.sid], signal)).find(row=>row.steamid===binding.sid)
       if (signal.aborted || queryChanged(s,repo.read(),actor,name)) return ''
@@ -379,7 +421,8 @@ export class Commands {
           if(first==='all' && !draft.settings.globalRank)throw new UserError('请先在后台「推送」中确认跨群共享排行。')
         } else setRankScope(draft, first === 'all')
         setRankSubscription(draft, key, true)
-        return '已开启每日排行，模式为' + (draft.settings.globalRank ? '全局' : '分群') + '。'
+        return '已开启每日排行，模式为' + (draft.settings.globalRank ? '全局' : '分群') + '。' +
+          (draft.target[key].monitor ? '' : '本群推送已暂停，使用 /steam on 恢复。')
       })
     }
     if (name === 'on' || name === 'off') {
@@ -395,24 +438,11 @@ export class Commands {
             !draft.settings.approvedGroups?.includes(key) || access(draft, name, actor.admin))) return '群授权已变化，请重试。'
         const enabled = name === 'on'
         if (enabled && !c.steam_api_key) return '尚未配置 Steam API Key。'
-        if (!members(draft, key).length) return '本群尚无监控玩家。'
+        if (enabled && directory && !members(draft, key).length) return '本群尚无监控玩家。'
         const t = ensureGroup(draft, actor, now())
         t.verified = true
-        if (t.monitor === enabled) return enabled ? '本群监控已开启。' : '本群监控已关闭。'
-        t.monitor = enabled
-        for (const [sid, w] of Object.entries(draft.watch)) {
-          if (w.primary !== key) continue
-          w.version = randomUUID()
-          w.next = 0
-          changeSource(draft, sid)
-          delete draft.presence[sid]
-          delete draft.playing[sid]
-        }
-        if (!enabled) {
-          for (const [id, entry] of Object.entries(draft.delivery)) {
-            if (entry.kind !== 'rank' && (entry.target === key || (entry.sid && draft.watch[entry.sid]?.primary === key))) delete draft.delivery[id]
-          }
-        }
+        setGroupMonitor(draft, key, enabled)
+        if (enabled && !members(draft, key).length) return '本群监控已开启。请使用 /steam addid 添加玩家。'
         return enabled ? '本群监控已开启。' : '本群监控已关闭。'
       })
     }
@@ -486,7 +516,7 @@ export class Commands {
         } else if (targets(draft, sid).includes(key)) messages.push('已订阅 ' + sid)
         else {
           ;(draft.link[sid] ??= []).push(key)
-          messages.push('已添加联动 ' + sid)
+          messages.push('已添加联动 ' + sid + (draft.target[key]?.monitor ? '' : '，请使用 /steam on 开启本群推送。'))
         }
         ensureGroup(draft, actor, now()).verified = true
         if (name === 'addid') {

@@ -32,13 +32,13 @@ export const defaults = {
 export type Settings = typeof defaults
 export const deployment = {
   steam_api_base: '', sgdb_api_base: '', sgdb_api_key: '', enable_proxy: false, proxy_url: '', ssl_ca_file: '',
-  font_download_enabled: false, font_pack_url: '', font_download_timeout_sec: 600,
+  font_download_enabled: true, font_pack_url: '', font_download_timeout_sec: 600,
   qq_official_secret: '', qq_official_appid: '',
 }
 // Deployment fields stay in the host, never in settings overrides or the panel RPC.
 export const advancedDefaults = {
   steam_api_base:'', steam_store_base:'', itad_api_base:'', sgdb_api_base:'',
-  enable_proxy:false, proxy_url:'', ssl_ca_file:'', font_download_enabled:false,
+  enable_proxy:false, proxy_url:'', ssl_ca_file:'', font_download_enabled:true,
   font_pack_url:'',font_download_timeout_sec:600, qq_official_secret:'',qq_official_appid:'',price_translation_model:'',
 }
 export type Config = Settings & typeof deployment & {
@@ -142,7 +142,7 @@ export function configure(raw: Partial<Config> = {}): Config {
     sgdb_api_base: base(raw.sgdb_api_base, 'https://www.steamgriddb.com/api/v2'),
     sgdb_api_key: raw.sgdb_api_key?.trim() || '', enable_proxy: raw.enable_proxy === true,
     proxy_url: raw.proxy_url?.trim() || '', ssl_ca_file: raw.ssl_ca_file?.trim() || '',
-    font_download_enabled: raw.font_download_enabled ?? false, font_download_timeout_sec: fontTimeout,
+    font_download_enabled: raw.font_download_enabled ?? deployment.font_download_enabled, font_download_timeout_sec: fontTimeout,
     font_pack_url: base(raw.font_pack_url, ''), qq_official_secret: raw.qq_official_secret?.trim() || '',
     qq_official_appid: raw.qq_official_appid || '', itad_api_key: raw.itad_api_key?.trim() || '',
     itad_api_base: base(raw.itad_api_base, 'https://api.isthereanydeal.com'),

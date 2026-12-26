@@ -93,7 +93,8 @@ export function list(card: Card, art: Art) {
     d.text(24, 150, '好友', 20, '#b7ccd5')
     y = 170
   } else {
-    d.text(300, 40, 'Steam 玩家状态列表', 28, '#fff', false, 560, 'middle')
+    d.avatar(18, 10, 48, art.avatar)
+    d.text(300, 40, card.title, 24, '#fff', true, 448, 'middle')
     d.text(380, h-22, '在线: '+(gaming+online)+' / 总数: '+rows.length, 14, '#b4dcff')
     if (shown) d.text(18, h-22, shown, 14, '#b4dcff')
     y = 68

@@ -232,7 +232,10 @@ for (const time of ['03:59', '04:00', '08:30']) {
     })
     for (const name of ['rank yesterday', 'rank 昨天', 'rank 昨日', 'allrank yesterday', 'rank_on test']) {
       const answer = await f.command(name)
-      assert.ok(answer?.includes(expected), name + ' ' + answer)
+      if (name.startsWith('rank ')) {
+        assert.equal(answer, '<img src="data:image/png;base64,AAA="/>')
+        assert.ok((await f.command(name+' text'))?.includes(expected))
+      } else assert.ok(answer?.includes(expected), name + ' ' + answer)
       assert.equal(f.rendered.at(-1)?.day, expected)
       const svg = layout(f.rendered.at(-1)!, { covers: [] })
       assert.ok(svg.includes(expected.replaceAll('-', '/')))

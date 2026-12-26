@@ -12,7 +12,7 @@ export async function checkOpeningImage(invoke) {
 
 // Run in an isolated fixture with one monitored player, no API key and no real network.
 const member = [
-  ['help', /Steam 状态监控/], ['config', /图片主题/], ['list', /Foo/], ['rank week', /暂无|排行/],
+  ['help', /Steam 状态监控/], ['config', /图片主题/], ['list text', /Foo/], ['rank week', /暂无|排行/],
   ['mygames', /绑定|暂不可用|未配置/], ['game', /用法/], ['price', /请输入/], ['px', /请输入/],
   ['openbox 12345678', /未配置/], ['steamwho', /绑定/], ['在干嘛', /绑定/],
 ]

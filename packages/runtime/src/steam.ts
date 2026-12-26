@@ -24,6 +24,10 @@ export class SteamError extends Error {
   constructor(public code: 'unavailable' | 'limited' | 'private' | 'auth' | 'no_stats') { super(code) }
 }
 
+function profileAvatar(p: { avatarfull?: unknown, avatarmedium?: unknown, avatar?: unknown }) {
+  return [p.avatarfull, p.avatarmedium, p.avatar].find((v): v is string => typeof v === 'string' && !!v)?.slice(0, 512)
+}
+
 export function steamClient(source: string | (() => string), retries: () => number, request = fetch, base: string|(()=>string) = 'https://api.steampowered.com'): SteamClient {
   const currentBase=typeof base==='function'?base:()=>base
   const currentKey = typeof source === 'function' ? source : () => source
@@ -59,7 +63,7 @@ export function steamClient(source: string | (() => string), retries: () => numb
       if(!p || p.communityvisibilitystate!==3)return
       // These optional profile details are read on demand, outside persisted monitoring snapshots.
       return {player:{steamid:sid,visibility:3,name:String(p.personaname||sid).slice(0,128),personastate:p.personastate,
-        avatar:typeof p.avatarfull==='string'?p.avatarfull.slice(0,512):undefined,
+        avatar:profileAvatar(p),
         gameid:p.gameid,gameextrainfo:typeof p.gameextrainfo==='string'?p.gameextrainfo.slice(0,256):undefined,
         lastlogoff:Number.isSafeInteger(p.lastlogoff)?p.lastlogoff:undefined},
         created:Number.isSafeInteger(p.timecreated)?p.timecreated:undefined,
@@ -163,7 +167,7 @@ export function steamClient(source: string | (() => string), retries: () => numb
         if (typeof p.gameid !== 'string' && !(Number.isInteger(p.personastate) && p.personastate >= 0 && p.personastate <= 6)) continue
         rows.push({
           steamid: p.steamid, name: String(p.personaname || p.steamid),
-          ...(typeof p.avatarfull === 'string' && { avatar: p.avatarfull.slice(0, 512) }),
+          avatar: profileAvatar(p),
           visibility: p.communityvisibilitystate, personastate: p.personastate, gameid: p.gameid,
           gameextrainfo: p.gameextrainfo, lastlogoff: p.lastlogoff,
         })

@@ -1,5 +1,6 @@
 import { currencyRegions, UserError, type Config } from '../../core/src/config'
 import { targetKey, type Actor, type Card } from '../../core/src/state'
+import type { CnyRates } from './exchange-rates'
 
 export type Translate = (query: string, signal: AbortSignal) => Promise<string | undefined>
 type Row = Record<string, unknown>
@@ -9,9 +10,12 @@ interface Offer {
   current?: Money
   regular?: Money
   storeLow?: Money
+  currentCut?: number
+  storeLowCut?: number
   low?: Money
   shop?: string
   other?: Money
+  otherCut?: number
   free?: boolean
   title?: string
   description?: string
@@ -21,8 +25,21 @@ interface Offer {
 const row = (v: unknown): Row => v && typeof v === 'object' && !Array.isArray(v) ? v as Row : {}
 const clean = (v: unknown, limit = 130) => typeof v === 'string' ?
   v.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, limit) : ''
-const validApp = (s: string) => /^[1-9]\d{0,9}$/.test(s) && Number(s) <= 4294967295
+const validApp = (s: unknown) => (typeof s === 'string' || typeof s === 'number') &&
+  /^[1-9]\d{0,9}$/.test(String(s)) && Number(s) <= 4294967295
 const chinese = /[\u3400-\u9fff]/
+export function steamStoreLink(app?: string) {
+  return app && validApp(app) ? 'https://store.steampowered.com/app/' + app + '/' : ''
+}
+
+function cnyCents(value: Money | undefined, rates: CnyRates) {
+  if (!value) return
+  const rate = value.currency === 'CNY' ? 1 : rates[value.currency]
+  if (rate === undefined) return
+  const cents = Math.round(value.amount * rate * 100)
+  if (Number.isSafeInteger(cents)) return cents
+}
+
 function money(value: unknown, scale = 1): Money | undefined {
   const { amount, currency } = row(value)
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 ||
@@ -32,6 +49,27 @@ function money(value: unknown, scale = 1): Money | undefined {
 function amount(v: Money) {
   return v.currency + ' ' + v.amount.toFixed(2)
 }
+function samePrice(a?: Money, b?: Money) {
+  return !!a && !!b && a.currency === b.currency && a.amount === b.amount
+}
+function discount(price?: Money, regular?: Money, reported?: unknown) {
+  if (!price) return
+  if (typeof reported === 'number' && Number.isInteger(reported) && reported >= 0 && reported <= 100) return reported
+  if (!regular || regular.currency !== price.currency) return
+  return regular.amount > price.amount ? Math.round((1 - price.amount / regular.amount) * 100) : 0
+}
+// ITAD can report cut=0 and regular=price for an old base price. Keep
+// genuine historical discounts first, then compare against this region's
+// current Steam list price. Never reuse the current cut for a different low.
+function steamLowDiscount(low: Money | undefined, offer: Offer, history?: { regular?: Money, cut?: unknown }) {
+  if (!low) return
+  const historical = discount(low, undefined, history?.cut) || discount(low, history?.regular)
+  if (historical) return historical
+  if (samePrice(low, offer.current) && offer.currentCut) return offer.currentCut
+  return discount(low, offer.regular)
+}
+const cutText = (cut?: number) => cut ? '-' + cut + '%' : ''
+const priced = (price: Money, cut?: number) => amount(price) + (cut ? '（' + cutText(cut) + '）' : '')
 function hasPrice(o: Offer) { return !!(o.current || o.other || o.free) }
 
 function linkId(input: string) {
@@ -46,22 +84,27 @@ function linkId(input: string) {
 
 function summary(region: string, offer: Offer) {
   const lines = [region + ' 区 · ' + (offer.free ? 'Steam 免费' : offer.current ? 'Steam ' + amount(offer.current) : 'Steam 暂无价格')]
-  if (offer.current && offer.regular && offer.regular.currency === offer.current.currency &&
-      offer.regular.amount > offer.current.amount) lines.push('原价 ' + amount(offer.regular) +
-        '（-' + Math.round((1 - offer.current.amount / offer.regular.amount) * 100) + '%）')
-  if (offer.storeLow) lines.push('Steam 史低 ' + amount(offer.storeLow))
-  if (offer.other) lines.push((offer.shop || '其他商店') + ' ' + amount(offer.other))
+  const cut = discount(offer.current, offer.regular, offer.currentCut)
+  if (cut && offer.regular) lines.push('原价 ' + priced(offer.regular, cut))
+  else if (cut) lines[0] += '（' + cutText(cut) + '）'
+  if (offer.storeLow) lines.push('Steam 史低 ' + priced(offer.storeLow, offer.storeLowCut))
+  if (offer.other) lines.push((offer.shop || '其他商店') + ' ' + priced(offer.other, offer.otherCut))
   if (offer.low) lines.push('全店史低 ' + amount(offer.low))
   return lines.join(' · ')
 }
 
 type Render = (card: Card) => Promise<void>
-function priceRow(region: string, o: Offer, fallback = false) {
-  const cut = o.current && o.regular && o.regular.currency === o.current.currency && o.regular.amount > o.current.amount
-    ? Math.round((1 - o.current.amount / o.regular.amount) * 100) : 0
-  return { region, fallback, current: o.free ? '免费' : o.current && amount(o.current),
-    regular: cut && o.regular ? amount(o.regular) : undefined, discount: cut ? '-' + cut + '%' : undefined,
-    storeLow: o.storeLow && amount(o.storeLow), other: o.other && amount(o.other) + (o.shop ? ' (' + o.shop + ')' : ''),
+function priceRow(region: string, o: Offer, rates: CnyRates, fallback = false) {
+  const cut = discount(o.current, o.regular, o.currentCut)
+  const currentCents = o.free ? 0 : cnyCents(o.current, rates)
+  const cny = currentCents === undefined ? undefined : {
+    currentCents, regularCents: cut ? cnyCents(o.regular, rates) : undefined,
+    converted: !o.free && o.current?.currency !== 'CNY',
+  }
+  return { region, fallback, cny, current: o.free ? '免费' : o.current && amount(o.current),
+    regular: cut && o.regular ? amount(o.regular) : undefined, discount: cutText(cut) || undefined,
+    storeLow: o.storeLow && amount(o.storeLow), storeLowDiscount: cutText(o.storeLowCut),
+    other: o.other && amount(o.other), otherDiscount: cutText(o.otherCut), shop: o.shop,
     low: o.low && amount(o.low) }
 }
 
@@ -74,7 +117,7 @@ export class Prices {
   private generation = 0
 
   constructor(private settings: () => Config, private now: () => number, private signal: AbortSignal,
-    private translate?: Translate, private request = fetch) {}
+    private translate?: Translate, private request = fetch, private rates?: () => Promise<CnyRates>) {}
 
   clearCache() {
     this.generation++
@@ -183,18 +226,30 @@ export class Prices {
       const price = money(deal.price)
       if (String(shop.id) === '61' || clean(shop.name).toLowerCase() === 'steam') {
         result.current = price
-        result.regular = money(deal.regular)
+        const regular = money(deal.regular)
+        result.regular = regular && regular.currency === price?.currency ? regular : undefined
+        result.currentCut = discount(price, result.regular, deal.cut)
         result.storeLow = money(deal.storeLow)
+        result.storeLowCut = steamLowDiscount(result.storeLow, result)
       } else if (price && (!result.other || (result.other.currency === price.currency ?
         price.amount < result.other.amount : price.currency === currency))) {
         result.shop = clean(shop.name)
         result.other = price
+        result.otherCut = discount(price, money(deal.regular), deal.cut)
       }
     }
     return result
   }
 
-  private async offer(game: Game, region: string) {
+  private async steamLow(id: string, country: string) {
+    const data = await this.read('ITAD', '/games/storelow/v2', { country, shops: '61' }, [id])
+    const lows = Array.isArray(data) ? row(data.find(item => item?.id === id)).lows : undefined
+    const entry = Array.isArray(lows) ? row(lows.find(item => String(row(row(item).shop).id) === '61')) : {}
+    const price = money(entry.price)
+    if (price) return { price, regular: money(entry.regular), cut: entry.cut }
+  }
+
+  private async offer(game: Game, region: string, preferItad: boolean) {
     const [store, itad] = await Promise.allSettled([
       game.app ? this.store(game.app, region) : Promise.resolve({} as Offer),
       game.id ? this.itad(game.id, region) : Promise.resolve({} as Offer),
@@ -203,36 +258,60 @@ export class Prices {
     if (itad.status === 'rejected' && !game.app) throw itad.reason
     const a = store.status === 'fulfilled' ? store.value : {}
     const b = itad.status === 'fulfilled' ? itad.value : {}
-    return { ...b, ...a, current: a.current ?? b.current, regular: a.regular ?? b.regular,
-      incomplete: itad.status === 'rejected' || store.status === 'rejected' }
+    // Keep the selected ITAD quote and its regular price together when Steam adds metadata.
+    const quote = b.current && !a.free && (preferItad || !a.current) ? b : a
+    return { ...b, ...a, current: quote.current, regular: quote.regular, currentCut: quote.currentCut,
+      itadFailed: itad.status === 'rejected', incomplete: itad.status === 'rejected' || store.status === 'rejected' }
   }
 
   private async show(game: Game, render?: Render, kind: 'store' | 'price' = 'price') {
     const generation = this.generation
+    const preferItad = !game.app
+    if (game.id && preferItad) {
+      // ITAD search returns its own game ID. Resolve the selected game's Steam AppID.
+      const info = row(await this.read('ITAD', '/games/info/v2', { id: game.id }).catch(() => undefined))
+      if (generation !== this.generation) return requery
+      this.signal.throwIfAborted()
+      if (info.id === game.id && validApp(info.appid)) game = { ...game, app: String(info.appid) }
+    }
     const main = this.mainRegion(), compare = this.settings().price_compare_regions
-    const primary = await this.offer(game, main)
+    const primary = await this.offer(game, main, preferItad)
     if (generation !== this.generation) return requery
-    const rows = [summary(main, primary)]
-    const prices = [priceRow(main, primary)]
+    const rows: string[] = []
+    const offers = [{ region: main, offer: primary, fallback: false }]
+    const history = game.id && !primary.itadFailed ? this.steamLow(game.id, main).catch(() => undefined) : undefined
     const extras = new Map<string, string>()
     if (compare !== 'NONE' && compare !== main) extras.set(compare, '对比')
     if (!hasPrice(primary) && !extras.size) extras.set(main === 'US' ? 'CN' : 'US', '回退')
     let title = primary.title || game.title
     for (const [region, purpose] of extras) {
       try {
-        const extra = await this.offer(game, region)
+        const extra = await this.offer(game, region, preferItad)
         title ||= extra.title || ''
-        prices.push(priceRow(region, extra, !hasPrice(primary)))
+        offers.push({ region, offer: extra, fallback: !hasPrice(primary) })
         rows.push((!hasPrice(primary) ? '回退' : purpose) + ' · ' + summary(region, extra))
       } catch { rows.push(purpose + ' · ' + region + ' 区查询失败') }
       if (generation !== this.generation) return requery
     }
+    const [rates, historical] = await Promise.all([
+      compare !== 'NONE' && offers.length > 1 && offers.some(({ offer }) => offer.current && offer.current.currency !== 'CNY')
+        ? this.rates?.() : undefined,
+      history,
+    ])
+    if (generation !== this.generation) return requery
+    if (historical) primary.storeLow = historical.price
+    if (historical || !primary.storeLowCut) {
+      primary.storeLowCut = steamLowDiscount(primary.storeLow, primary, historical)
+    }
+    rows.unshift(summary(main, primary))
     if (primary.release) rows.push('发行日期 ' + primary.release)
     if (primary.description) rows.push(primary.description)
     if (primary.incomplete) rows.push('部分价格来源不可用。')
-    if (game.app) rows.push('https://store.steampowered.com/app/' + game.app)
+    const link = steamStoreLink(game.app)
+    if (link) rows.push(link)
     title ||= 'Steam AppID ' + game.app
-    await render?.({ kind, title, prices, games: game.app ? [{ appid: game.app, name: title }] : [],
+    await render?.({ kind, title, prices: offers.map(({ region, offer, fallback }) => priceRow(region, offer, rates ?? {}, fallback)),
+      games: game.app ? [{ appid: game.app, name: title }] : [],
       details: { ...primary.details, description: primary.description, release: primary.release,
         englishName: game.title && game.title !== title ? game.title : undefined } })
     return [title, ...rows].join('\n')
@@ -247,14 +326,14 @@ export class Prices {
     if (!this.settings().itad_api_key) {
       const data = row(await this.read('Steam', '/api/storesearch/', { term: query, cc: this.mainRegion(), l: 'schinese' }))
       if (!Array.isArray(data.items)) throw new UserError('Steam 搜索响应异常。')
-      return data.items.filter(v => validApp(String(v?.id)) && clean(v.name)).slice(0, 6)
+      return data.items.filter(v => validApp(v?.id) && clean(v.name)).slice(0, 6)
         .map(v => ({ title: clean(v.name), app: String(v.id) }))
     }
     const data = await this.read('ITAD', '/games/search/v1', { title: query, results: '6' })
     if (!Array.isArray(data) || data.some(item => typeof item?.id !== 'string' || !item.id || !clean(item.title)))
       throw new UserError('ITAD 搜索响应异常。')
     return data.slice(0, 6).map(item => ({ title: clean(item.title), id: item.id,
-      ...(validApp(String(item.appid)) && { app: String(item.appid) }) }))
+      ...(validApp(item.appid) && { app: String(item.appid) }) }))
   }
 
   private async candidates(query: string): Promise<Game[]> {
@@ -285,6 +364,11 @@ export class Prices {
   }
 
   private key(actor: Actor) { return JSON.stringify([targetKey(actor), actor.direct, actor.userId]) }
+
+  hasSelection(actor: Actor) {
+    const pending = this.choices.get(this.key(actor))
+    return !!pending?.games.length && pending.expires > this.now()
+  }
 
   async select(actor: Actor, text: string, render?: Render): Promise<string | undefined> {
     if (!/^[1-6]$/.test(text.trim())) return

@@ -4,7 +4,7 @@ import { LibraryService } from './library'
 import { gameId, observe, minutes, online, updatePresence, expirePresence, type Snapshot } from '../../core/src/game'
 import { calendar, nextPoll, schedule } from '../../core/src/rules'
 import type { Config } from '../../core/src/config'
-import { displayName, type State, type Watch, type Route } from '../../core/src/state'
+import { displayName, isPlatformAccount, monitored, targets, userKey, type State, type Watch, type Route } from '../../core/src/state'
 import { dailyRank } from './ranking'
 import { enqueue, trimQueue, deliver, type Messenger } from './delivery'
 import { gameText, presenceText } from './format'
@@ -85,6 +85,20 @@ export class Monitor {
     this.paused = !await migrate(repo, this.deps.config, this.deps.now())
     if (this.paused) return
     await repo.write(s => {
+      // Older admin forms saved inactive bindings. Snapshot imports also use
+      // this flag, but must stay isolated until saved by the destination admin.
+      if (!s.migration.batch && !Object.keys(s.import).length) {
+        for (const [key, binding] of Object.entries(s.binding)) {
+          if (binding.verified !== false) continue
+          let parts: unknown
+          try { parts = JSON.parse(key) } catch { continue }
+          if (!Array.isArray(parts)) continue
+          const account = parts[2]
+          if (typeof account !== 'string' || !isPlatformAccount(account)) continue
+          if (targets(s, binding.sid).some(k => s.target[k]?.verified && userKey(s.target[k], account) === key))
+            binding.verified = true
+        }
+      }
       for (const item of Object.values(s.delivery)) {
         if (item.status === 'sending') {
           item.status = 'uncertain'
@@ -210,7 +224,7 @@ export class Monitor {
       for (const [sid, p] of Object.entries(s.playing)) {
         const w = s.watch[sid]
         if (!w || (p.exitDeadline ?? Infinity) > now) continue
-        this.settle(s, sid, w, undefined, now, this.known.get(sid)?.version !== w.version || !s.target[w.primary]?.monitor)
+        this.settle(s, sid, w, undefined, now, this.known.get(sid)?.version !== w.version || !monitored(s, sid))
       }
       trimQueue(s, now)
     })
@@ -223,7 +237,7 @@ export class Monitor {
     if (signal.aborted || !this.deps.config.steam_api_key || current < this.deferPoll) return
     const state = repo.read()
     const selected = Object.entries(state.watch).filter(([sid, w]) =>
-      state.target[w.primary]?.monitor && state.target[w.primary].verified &&
+      monitored(state, sid) &&
       (this.known.get(sid)?.version !== w.version || state.presence[sid]?.pending || w.next <= current ||
         this.deps.confirmBySnapshot && (state.playing[sid]?.exitDeadline ?? Infinity) <= current))
     for (let index = 0; index < selected.length; index += 100) {
@@ -250,7 +264,7 @@ export class Monitor {
         const levels = c.smart_poll_intervals.split(',').map(Number)
         for (const [sid, before] of batch) {
           const watch = s.watch[sid]
-          if (watch?.version !== before.version || !s.target[watch.primary]?.monitor) continue
+          if (watch?.version !== before.version || !monitored(s, sid)) continue
           const presence = s.presence[sid] ??= {}
           expirePresence(presence, observed)
           const snapshot = byId.get(sid)

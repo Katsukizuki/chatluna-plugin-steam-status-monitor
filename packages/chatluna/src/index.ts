@@ -1,4 +1,4 @@
-import { sharedSchema, descriptions } from '../../runtime/src/schema'
+import { sharedSchema, describe } from '../../runtime/src/schema'
 import { currentUser, type ToolCall } from './identity'
 import { credentialAdmin } from './credentials'
 import { joinDirectory } from './instances'
@@ -17,27 +17,15 @@ async function configSchema() {
   try {
     const { Schema } = await import(schemaModule)
     return Schema.object({
-      deliveryMode: Schema.union(['live', 'observe', 'pilot']).default('live').description('自动投递阶段，observe 仅观察，pilot 限定完整试点群组'),
-      pilotTargets: Schema.array(Schema.string()).default([]).description('试点群路由键，取自后台群与玩家页'),
-      migrationMode: Schema.union(['none', 'stage', 'activate', 'backup']).default('none'),
-      migrationFile: Schema.string().default(''),
-      migrationDigest: Schema.string().default(''),
-      instanceId: Schema.string().default('default').description('实例 ID 用于关联配置和历史数据。管理页会自动识别，请勿为切换页面而修改。'),
-      timeZone: Schema.string().default('Asia/Shanghai'),
-      itad_api_key: Schema.string().role('secret').description('IsThereAnyDeal API Key'),
-      itad_api_base: Schema.string().default('').description(descriptions('itad_api_base')),
-      steam_store_base: Schema.string().default('').description(descriptions('steam_store_base')),
-      price_translation_model: Schema.string().default(''),
-      steam_api_key: Schema.string().role('secret'),
-      admins: Schema.array(Schema.string()).default([]).description('管理员 platform:selfId:userId'),
-      ...sharedSchema(Schema),
+      ...sharedSchema(Schema, true),
+      admins: describe('admins', Schema.array(Schema.string()).default([])),
     })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ERR_MODULE_NOT_FOUND') throw error
     return { '~standard': {
       version: 1, vendor: name,
       validate(value: Partial<Options>) {
-        try { return { value: configure(value) } }
+        try { return { value: configure({ ...value, deliveryMode: 'live', pilotTargets: [] }) } }
         catch { return { issues: [{ message: 'Steam 插件配置无效。' }] } }
       },
     } }
@@ -47,13 +35,16 @@ export const Config = await configSchema()
 
 // Only this file depends on v2's command provider. No access to private host state.
 interface HostCommand {
-  action(fn: (args: { session?: ChatSession }, input?: string) => Promise<string | undefined>): void
+  action(fn: (args: { session?: ChatSession, steamPriceSelection?: true }, input?: string) => Promise<string | undefined>): void
 }
 interface SatoriHost {
   model: Model
   database: Db
   middleware?: (fn: (session: ChatSession, next: () => Promise<unknown>) => Promise<unknown>) => void
-  command: (path: string, options: { owner: string, authority: number }) => HostCommand
+  on(event: 'before-parse', fn: (content: string, session: ChatSession) => {
+    name: string, args: string[], steamPriceSelection: true
+  } | undefined, options: { prepend: boolean }): void
+  command: (path: string, options: { owner: string, authority: number, captureQuote?: boolean }) => HostCommand
   satori: { bots: ReturnType<Parameters<typeof mount>[3]> }
 }
 
@@ -154,11 +145,19 @@ export function apply(ctx: Context, config: Partial<Options> = {}) {
     }))
   })
   registerLibrary(ctx,runtime)
+  // Resolve a pending number as a command before the chat middleware handles mentions.
+  host.on('before-parse', (_content, session) => {
+    const input = runtime.pendingSelection(session)
+    if (input) return { name: 'steam.price', args: [input], steamPriceSelection: true }
+  }, { prepend: true })
   host.middleware?.(async (session, next) => (await runtime.selection(session)) ?? next())
   host.command('steam', { owner: name, authority: 1 })
   for (const cmd of commandSpecs) {
-    host.command(cmd.path + ' [input:text]', { owner: name, authority: cmd.authority })
-      .action(({ session }, input) => {
+    host.command(cmd.path + ' [input:text]', {
+      owner: name, authority: cmd.authority, ...(['price', 'list', 'alllist'].includes(cmd.name) && { captureQuote: false }),
+    })
+      .action(({ session, steamPriceSelection }, input) => {
+        if (steamPriceSelection && session) return runtime.selection(session)
         if (cmd.name === 'mygames' && !session?.messageId) return Promise.resolve('请本人发送消息查询。')
         return runtime.invoke(session, cmd.name, input)
       })

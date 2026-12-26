@@ -5,8 +5,8 @@ import { resolvePlayers, addPlayers } from './import-players'
 import { scope } from './rollout'
 import { randomUUID, createHash } from 'node:crypto'
 import { defaults, UserError } from '../../core/src/config'
-import { members, targets, targetKey, userKey, rankCard, rankPlayers, type State } from '../../core/src/state'
-import { allCommands, commandKey, adminCommands, memberCommands, remove, updateSetting } from './commands'
+import { members, targets, targetKey, userKey, rankCard, rankPlayers, isPlatformAccount, type State } from '../../core/src/state'
+import { allCommands, commandKey, adminCommands, memberCommands, remove, setGroupMonitor, updateSetting } from './commands'
 import { groupOf, integer, report, playerStats, playerStatus, type Params } from './statistics'
 import type { Monitor } from './monitor'
 import type { Cards } from './cards'
@@ -287,18 +287,19 @@ export class Admin {
         else s.remark[sid] = text(p.nickname, 64)
       } else {
         const platform = text(p.platform), selfId = text(p.selfId)
-        const key = userKey({ platform, selfId, channelId: '' }, text(p.user))
+        const user = text(p.user)
+        if (!del && !isPlatformAccount(user)) throw new UserError('账号格式无效。')
+        const key = userKey({ platform, selfId, channelId: '' }, user)
         const old = s.binding[key]
         if (!!old === create || old && old.sid !== sid) throw new UserError('身份绑定冲突，请先核对已有绑定。')
         if (del) delete s.binding[key]
         else {
           if (!targets(s, sid).some(k => s.target[k]?.verified && s.target[k].platform === platform && s.target[k].selfId === selfId))
             throw new UserError('缺少已核验的机器人路由。')
-          // A form cannot prove that a platform user owns this Steam account.
-          s.binding[key] = { sid, nickname: p.nickname ? text(p.nickname, 64) : '*', verified: old ? old.verified !== false : false }
+          s.binding[key] = { sid, nickname: p.nickname ? text(p.nickname, 64) : '*', verified: true }
         }
       }
-      return '已更新。新绑定需由管理员在群内使用 steam addid 并 @ 用户核验。'
+      return p.type === 'remark' ? '备注已更新。' : del ? '已解除绑定。' : '绑定已生效。'
     }
     if (op === 'push_rank_scope') {
       if(this.m.deps.groupDirectory && p.globalRank===true && p.acknowledge!==true)throw new UserError('请先确认跨群共享排行。')
@@ -332,20 +333,9 @@ export class Admin {
       if (!target.verified) throw new UserError('请先在目标群完成核验。')
       if (p.rank !== undefined) setRankSubscription(s, key, bool(p.rank))
       if (p.achievement !== undefined) target.achievement = bool(p.achievement)
-      if (p.monitor !== undefined && bool(p.monitor) !== target.monitor) {
-        target.monitor = !!p.monitor
-        for (const [sid, w] of Object.entries(s.watch)) if (w.primary === key) {
-          w.version = randomUUID()
-          w.next = 0
-          changeSource(s, sid)
-          delete s.presence[sid]
-          delete s.playing[sid]
-        }
-      }
-      for (const [id, d] of Object.entries(s.delivery)) {
-        if (d.kind === 'rank') continue
-        if (d.target === key && (!target.monitor || d.kind === 'achievement' && !target.achievement) ||
-          !target.monitor && d.sid && s.watch[d.sid]?.primary === key) delete s.delivery[id]
+      if (p.monitor !== undefined) setGroupMonitor(s, key, bool(p.monitor))
+      if (!target.achievement) for (const [id, d] of Object.entries(s.delivery)) {
+        if (d.target === key && d.kind === 'achievement' && d.status === 'queued') delete s.delivery[id]
       }
       for (const sid of members(s, key)) {
         if (targets(s, sid).some(k => s.target[k]?.monitor && s.target[k].achievement)) this.m.achievements.track(s, sid, now)

@@ -67,7 +67,7 @@ export function replyCard(name: string, input: string, text: string): Card | und
   if (name === 'achievement_blacklist' && title.startsWith('成就黑名单 ') && !/\btext\b/i.test(input))
     return { kind: 'blacklist', title, lines, games: [] }
   if (['price', 'px', 'game'].includes(name) && lines.length && !title.includes('180 秒')) {
-    const appid = lines.at(-1)?.match(/^https:\/\/store\.steampowered\.com\/app\/(\d+)$/)?.[1]
+    const appid = lines.at(-1)?.match(/^https:\/\/store\.steampowered\.com\/app\/(\d+)\/?$/)?.[1]
     if (appid) lines.pop()
     return { kind: name === 'game' ? 'store' : 'price', title: appid ? 'Steam   /   ' + (name === 'game' ? '商店详情' : '价格查询') : title,
       lines, games: appid ? [{ appid, name: title }] : [] }

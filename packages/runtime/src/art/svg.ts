@@ -61,8 +61,10 @@ export class Svg {
   private panels: string[] = []
   private backgroundEnd = 0
   constructor(readonly w: number, readonly h: number, readonly glass: boolean, readonly art: Art,
-    backdrop?: string, top = '#2c3e50', bottom = '#18202c', accent = '#48b8ff', secondary = '#37b6aa') {
+    background?: string | { image: string, saturation: number, opacity: number }, top = '#2c3e50', bottom = '#18202c', accent = '#48b8ff', secondary = '#37b6aa') {
     if (h > 12000 || w * h > 8_000_000) throw Error('image budget exceeded')
+    const { image: backdrop, saturation, opacity } = typeof background === 'object'
+      ? background : { image: background, saturation: 1.25, opacity: .63 }
     const families = glass || art.steamList && w === 400 ? 'HarmonyOS Sans SC,MiSans,Noto Sans Hans' : 'Noto Sans Hans,MiSans'
     this.add('<svg width="'+w+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="'+families+',Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,DejaVu Sans,sans-serif"><defs>')
     this.add('<linearGradient id="bg" x2="0" y2="1"><stop stop-color="'+top+'"/><stop offset="1" stop-color="'+bottom+'"/></linearGradient>')
@@ -70,13 +72,13 @@ export class Svg {
     this.add('<linearGradient id="sheen" x2=".72" y2="1"><stop stop-color="#def4ff" stop-opacity=".2"/><stop offset=".8" stop-color="#c9ecff" stop-opacity=".09"/></linearGradient>')
     this.add('<linearGradient id="fade"><stop offset=".81" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>')
     this.add('<radialGradient id="vignette" cx=".45" cy=".48" r=".74"><stop stop-color="#06172b" stop-opacity="0"/><stop offset="1" stop-color="#06172b" stop-opacity=".25"/></radialGradient>')
-    this.add('<filter id="blur" x="-.3" y="-.6" width="1.6" height="2.2" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="1.25"/><feGaussianBlur stdDeviation="32"/></filter>')
+    this.add('<filter id="blur" x="-.3" y="-.6" width="1.6" height="2.2" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="'+saturation+'"/><feGaussianBlur stdDeviation="32"/></filter>')
     this.add('<filter id="glow" x="-.8" y="-.8" width="2.6" height="2.6"><feGaussianBlur stdDeviation="5"/></filter></defs>')
     this.add('<g id="background">')
     if (!glass) this.rect(0, 0, w, h, 'url(#bg)')
     else if (validImage(backdrop)) {
       this.rect(0, 0, w, h, '#0a182b')
-      this.add('<g filter="url(#blur)" opacity="0.63" id="backdrop">')
+      this.add('<g filter="url(#blur)" opacity="' + opacity + '" id="backdrop">')
       this.picture(backdrop, -w*.045, -h*.045, w*1.09, h*1.09)
       this.add('</g>')
       this.rect(0, 0, w, h, 'url(#vignette)')
@@ -104,13 +106,16 @@ export class Svg {
       this.rect(x, y, w, h, 'none', r, 1, edge || 'url(#edge)', edge ? 1.35 : 1.1)
     } else this.rect(x, y, w, h, '#262c38', r, 1, edge || '#3a5a78')
   }
-  text(x: number, y: number, s: string, size: number, color = '#fff', bold = false,
+  text(x: number, y: number, s: string, size: number, color = '#fff', bold: boolean | number = false,
     room = this.w - x, anchor: Anchor = 'start', outline = false) {
     if (!s || room <= 0) return
     const str = wrap(s, room / size, 1)[0]
     const attrs = ' x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="'+(bold ? 700 : 400)+'" text-anchor="'+anchor+'"'
     if (outline) this.add('<text'+attrs+' fill="black" stroke="black" stroke-width="3">'+xml(str)+'</text>')
-    this.add('<text'+attrs+' fill="'+color+'">'+xml(str)+'</text>')
+    // The bundled offline font has only a regular weight. A small matching
+    // stroke preserves the weight hierarchy on renderers without bold fonts.
+    const stroke = typeof bold === 'number' ? ' stroke="'+color+'" stroke-width="'+bold+'" stroke-linejoin="round"' : ''
+    this.add('<text'+attrs+stroke+' fill="'+color+'">'+xml(str)+'</text>')
   }
   picture(src: string | undefined, x: number, y: number, w: number, h: number, r = 0, contain = false) {
     if (!validImage(src)) return
@@ -149,7 +154,7 @@ export class Svg {
     this.rect(x-4, y-4, 8, 8, color, 4, .26)
     this.rect(x-3, y-3, 6, 6, color, 3)
   }
-  pill(x: number, y: number, str: string, size = 11, color = '#e4eefa', bg = '#08101c', right = false, bold = false) {
+  pill(x: number, y: number, str: string, size = 11, color = '#e4eefa', bg = '#08101c', right = false, bold: boolean | number = false) {
     const w = width(str, size) + 18, h = size + 8
     if (right) x -= w
     this.rect(x, y, w, h, bg, h / 2, .43)

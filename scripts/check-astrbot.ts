@@ -40,7 +40,7 @@ for (const [key, item] of Object.entries(schema)) {
   assert.ok(Object.hasOwn(config, key), key)
   if (Object.hasOwn(item, 'default') && !isDeepStrictEqual(config[key], item.default)) changed.push(key)
 }
-assert.deepEqual(changed.sort(), ['font_download_enabled', 'itad_api_base', 'sgdb_api_base', 'steam_api_base', 'steam_store_base'])
+assert.deepEqual(changed.sort(), ['itad_api_base', 'sgdb_api_base', 'steam_api_base', 'steam_store_base'])
 console.log('原版命令与权限', commands.length, '别名', aliases, '配置键', Object.keys(schema).length, '后台操作', routes.length)
 console.log('原版显式默认值与运行配置差异', changed)
 console.log('仅核对注册、字段及默认值。行为、绘图及实机权限需要独立验证。')

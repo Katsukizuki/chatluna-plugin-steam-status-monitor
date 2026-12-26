@@ -1,4 +1,10 @@
 {
+  "instanceId": "实例 ID",
+  "timeZone": "统计与通知时区",
+  "admins": "管理员白名单",
+  "migrationMode": "数据迁移模式",
+  "migrationFile": "迁移文件路径",
+  "migrationDigest": "迁移文件 SHA-256",
   "steam_api_key": "Steam Web API Key",
   "sgdb_api_key": "SteamGridDB API Key",
   "itad_api_key": "IsThereAnyDeal API Key",

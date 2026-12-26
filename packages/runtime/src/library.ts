@@ -1,6 +1,6 @@
 import { UserError } from '../../core/src/config'
 import { calendar, parseAppIds, skipGame, pages, notifyStyle } from '../../core/src/rules'
-import { displayName, userKey, type Route, type State } from '../../core/src/state'
+import { displayName, monitored, userKey, type Route, type State } from '../../core/src/state'
 import { permits } from './rollout'
 import { enqueue } from './delivery'
 import { ownedText } from './format'
@@ -41,11 +41,11 @@ export class LibraryService {
       let pending = 0
       if (!this.monitor.settings(s).enable_owned_games_notify || !s.target[target]?.verified || !s.target[target]?.monitor)
         throw new UserError('请先在本群核验并开启监控及入库播报。')
-      if (!permits(s, this.monitor.settings(s), target, false)) throw new UserError('当前投递阶段不允许恢复该群的消息。')
+      if (!permits(s, this.monitor.settings(s), target, false)) throw new UserError('此入口未授权恢复该群的消息。')
       for (const item of Object.values(s.delivery)) {
         if (item.target !== target || item.status !== 'frozen' || item.kind !== 'owned' || !item.sid) continue
         const source = s.target[s.watch[item.sid]?.primary]
-        if (!source?.verified || !source.monitor || item.attempts > 5) continue
+        if (!source?.verified || item.attempts > 5) continue
         item.status = 'queued'
         item.at = now()
         pending++
@@ -119,7 +119,7 @@ export class LibraryService {
     const key = userKey({ ...user, channelId: '' }, user.userId)
     const sid = repo.read().binding[key]?.sid
     const valid = (s: State) => !!sid && s.binding[key]?.sid === sid && s.binding[key]?.verified !== false && !!s.watch[sid]
-    if (signal.aborted || !valid(repo.read())) return { error: '请联系管理员在群里使用 steam addid SteamID @用户 绑定本人账号。' }
+    if (signal.aborted || !valid(repo.read())) return { error: '请联系管理员在后台「身份绑定」中绑定本人账号，或在群里使用 steam addid SteamID @用户。' }
     const cache = repo.read().library[sid]
     const stats = cache && { total_owned: cache.ids.length, synced_at: Math.floor(cache.lastOk / 1000) }
     const { query, offset, limit } = options
@@ -144,7 +144,7 @@ export class LibraryService {
     const initial = repo.read()
     const selected = Object.entries(initial.watch).filter(([sid, watch]) =>
       (!primary || watch.primary === primary) && !this.busy.has(sid) &&
-      initial.target[watch.primary]?.monitor && initial.target[watch.primary].verified)
+      monitored(initial, sid))
     for (const [sid] of selected) this.busy.add(sid)
     const work = selected.slice()
     let ok = 0, failed = 0
@@ -152,7 +152,7 @@ export class LibraryService {
       while (work.length && !signal.aborted) {
         const [sid, watch] = work.shift()!
         const valid = (s: State) => s.watch[sid]?.version === watch.version &&
-          s.target[watch.primary]?.monitor && s.target[watch.primary].verified
+          monitored(s, sid)
         if (!valid(repo.read())) continue
         try {
           const free = this.monitor.settings().owned_games_include_free

@@ -1,58 +1,60 @@
 # Steam 状态监控 · ChatLuna v2
 
-[![npm 版本](https://img.shields.io/npm/v/chatluna-plugin-steam-status-monitor?logo=npm)](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)
-[![GitHub Release 版本（含预发布）](https://img.shields.io/github/v/release/Katsukizuki/chatluna-plugin-steam-status-monitor?include_prereleases&label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases)
+[![npm 最新版本](https://img.shields.io/npm/v/chatluna-plugin-steam-status-monitor/latest?logo=npm)](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)
+[![GitHub 正式发布](https://img.shields.io/github/v/release/Katsukizuki/chatluna-plugin-steam-status-monitor?label=GitHub%20Release&logo=github)](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/latest)
 
-本版的按群推送、名单图片、查价改动和宿主配置见 [rc.15 发布说明](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/docs/release-rc.15.md)。
+在群里发送 `/steam list` 查看谁正在玩游戏，发送 `/steam rank 7` 查看近七天的游玩时长，或用 `/steam price 深海迷航` 查询现价、历史低价和地区价差。管理员可以为每个群单独开启游戏、成就和入库提醒。
 
-在群里用 `/steam list` 看谁正在玩游戏，用 `/steam rank 昨日` 看昨天的游玩时长。管理员可以按群订阅玩家，让机器人在开局、结束、解锁成就或游戏入库时发出提醒。
+**正式版 [v0.4.0-rc.15](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.15)** 保留了版本号中的 `rc.15`。npm 的文档修订版 `0.4.0-rc.15.1` 只修订了 README 和包版本号，运行代码、依赖和内置资源与正式版相同。已安装 rc.15 的用户无需为此升级。
 
-[npm 包主页](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) · [GitHub Release 下载](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) · [快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [升级与回退](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/MIGRATION.md)
+[快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [版本说明](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/docs/release-rc.15.md) · [升级与回退](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/MIGRATION.md)
 
-> [!IMPORTANT]
-> **升级前请核对各群的监控开关。** 常规入口按群推送，旧版的观察或试点配置不再阻止消息发送。已开启的群会保留开启状态。首次试用建议使用独立数据库和模拟机器人。
+> **从旧版升级前，请核对各群的推送开关和账号绑定。** 旧的观察模式和试点名单不再限制投递。已开启监控的群会按原订阅接收推送。部分旧绑定会自动生效，详情见[升级指南](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/MIGRATION.md)。
 
 ## 功能特性
 
-- **多个群可以订阅同一玩家**。主群和联动群共用一次轮询，各自接收通知。每批最多查询 100 个 Steam 账号。
-- **切换游戏时立即结算上一局**。检测到退出后等待 180 秒，期间若再次检测到同一游戏，就延续原来的一局。上线和下线提醒可单独开启。
-- **游玩统计支持本群和跨群排行**。可定时发送昨日榜，也可在管理页查看甘特图和热力图。
-- **绑定后可查询个人游戏库**，包括游戏总数、最近入库和按名称搜索。还可通过 ChatLuna 工具在私聊中查询，或开启群内新入库播报。
-- **查价支持游戏名和商店链接**。可比较不同地区的价格，接入 IsThereAnyDeal（ITAD）后还可查历史低价。已知 AppID 时可直接查看商店详情。
-- **通知可用图片、文字或两者同时发送**。卡片提供 `glass` 和 `classic` 两种主题，夜间可设置静默时段。
+| 功能 | 用法与效果 |
+| --- | --- |
+| 群监控与提醒 | `/steam on` 开启本群推送，`/steam off` 暂停。主群与联动群独立控制，同一玩家共用轮询，每批最多查询 100 个账号。可设置上线、下线、开局、结束和静默时段。 |
+| 玩家状态 | `/steam list` 和 `/steam alllist` 默认出图，追加 `text` 查看文字。顶栏优先使用发起者的 Steam 头像，无法获取时尝试 QQ 头像。 |
+| 游戏排行 | `/steam rank` 默认显示今日排行，支持昨日、近七天和自定义天数。可订阅昨日榜，在管理页查看甘特图和热力图。 |
+| 商店与查价 | `/steam game 264710` 查看游戏详情。查价支持游戏名和商店链接，出现多个候选时可在 180 秒内回复编号，`/steam px` 取首项。接入 IsThereAnyDeal（ITAD）后可查史低折扣和第三方报价，跨区对比支持人民币参考价。 |
+| 身份绑定与游戏库 | 管理员在后台保存绑定后立即生效。`/steam mygames` 可查看个人游戏库、最近入库或按名称检索。支持 ChatLuna 私聊工具查询、成就和新入库推送。 |
+| 指令与图片 | `/steam help` 按用途分组，只显示有权使用的指令。`game` 和 `rank` 成功出图时只发图片。通知可选图片、文字或图文，卡片支持毛玻璃和经典主题，内置备用渲染器和基础中文字体。 |
 
 ## 快速上手
 
 ### 1. 安装插件
 
-准备 Node.js ≥ 24、ESM 和使用 Cordis 4 的 ChatLuna v2 宿主。宿主须提供 `model`、`database`、`koishi` 和 `satori` 服务。这里的 `koishi` 是宿主命令服务，无需另装 Koishi 版插件。
-
-在 ChatLuna 测试应用的根目录安装插件。下列两种方式任选其一。
+使用 Node.js 24 或更高版本，以及支持 ESM、Cordis 4 的 ChatLuna v2。宿主需提供 `model`、`database`、`koishi` 和 `satori` 服务。`koishi` 是宿主的命令服务，无需另装 Koishi 版插件。
 
 #### 通过 npm 安装
 
-[chatluna-plugin-steam-status-monitor](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor) 可按标签或固定版本安装。直接安装使用 `latest`，指定 `@rc` 使用候选标签。两个标签的实际指向以 npm 为准。
+在 ChatLuna 应用根目录执行以下命令。第一条安装 [npm 最新版](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)，默认使用 `latest` 标签。第二条查看实际安装的版本。
 
 ```sh
 npm install chatluna-plugin-steam-status-monitor
+npm ls chatluna-plugin-steam-status-monitor --depth=0
 ```
 
-如需本页介绍的引用选编号和查价卡片功能，请核实安装版本为 `0.4.0-rc.15` 或更高。下列固定版本命令仅在对应版本已发布至 npm 后可用。
+若要与 GitHub 正式版附件保持相同版本，改用以下命令固定安装 rc.15。
 
 ```sh
 npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.15
 ```
 
-#### 从 GitHub Release 或本地安装
+如果宿主使用 Yarn，请沿用项目的包管理器和锁文件。Docker 部署时，将依赖写入镜像构建所用的项目清单，并持久化配置、数据库和插件数据目录，避免重建容器后丢失依赖或数据。
 
-在 [GitHub Releases](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases) 查找同版本预发布，下载 ChatLuna 安装包和 `SHA256SUMS`。若该版本尚未提供附件，可在对应源码目录按下文构建并取用 `dist/` 中的 ChatLuna 安装包。请核对清单里的完整文件名和摘要，在线附件还需与同一版本发布说明中的校验表核对。若有差异，请停止安装。
+#### 从 GitHub 安装
+
+从 [v0.4.0-rc.15 正式发布页](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.15) 下载 [ChatLuna 安装包](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.15/chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.15/SHA256SUMS)。把两个文件放在同一目录，使用 `sha256sum -c SHA256SUMS` 校验，或在 PowerShell 中执行以下命令并对照清单。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz, .\SHA256SUMS | Format-List Path,Hash
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
-校验通过后，把 `.tgz` 放入 ChatLuna 测试应用的根目录，在该目录运行以下命令。
+确认文件名和 SHA-256 与发布页一致后，将 `.tgz` 放到 ChatLuna 应用根目录并执行以下命令。该清单只适用于 GitHub 的 rc.15 附件。
 
 ```sh
 npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
@@ -60,23 +62,22 @@ npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
 
 #### 配置并加载插件
 
-rc.13 的历史 GitHub 附件沿用旧包名。升级时核对加载路径，避免同时加载两份插件。保留原数据库、实例 ID、时区、群开关和宿主凭据，已有实例请勿直接套用新装示例。
+1. 在 ChatLuna 插件管理页添加 `chatluna-plugin-steam-status-monitor`。从外部补丁升级时，先备份数据库与配置，停用旧入口并等待卸载，再将原条目改为 npm 包名。保留原实例 ID、时区、凭据引用和群开关，无需重新导入数据库。
+2. 要监控玩家，在插件设置中填写 [Steam Web API Key](https://steamcommunity.com/dev/apikey)。[IsThereAnyDeal](https://isthereanydeal.com/apps/) 用于史低与第三方报价，[SteamGridDB](https://www.steamgriddb.com/profile/preferences/api) 用于补充封面，两者均为可选服务。
+3. 启用插件，用 `/steam help` 检查指令，用 `/steam config` 确认本群状态。正常安装会自动引入渲染依赖，首次出图默认在后台下载完整 CJK 字体包。下载完成前也能使用内置字体。
 
-使用宿主的外部插件加载器时，按示例设置 `instanceId` 和 `timeZone`，先将 `steam_api_key` 留空。如果使用代码注册插件，可在已有服务的 `ctx` 上执行以下示例。两种加载方式选一种即可。
+同一实例只启用一个入口。使用代码注册时，在已具备上述服务的 `ctx` 上调用以下代码，并跳过管理页的重复注册。
 
 ```js
 import * as steam from 'chatluna-plugin-steam-status-monitor'
 
-const fiber = ctx.plugin(steam, {
-  instanceId: 'trial',
+ctx.plugin(steam, {
+  instanceId: 'default',
   timeZone: 'Asia/Shanghai',
 })
-await fiber.await()
 ```
 
-手工解包需去掉外层 `package/` 并单独补齐运行依赖。通过外部插件目录加载时，检查实际模块路径，复用宿主的 Cordis，避免覆盖宿主依赖。
-
-### 2. 在模拟群验证权限
+### 2. 检查指令和权限
 
 ChatLuna 的角色昵称和 Koishi 的指令昵称分别配置。要同时支持斜杠、无前缀和昵称调用，请在宿主 **Koishi 条目** 的 `config` 下合并以下设置，保留已有的前缀与昵称。
 
@@ -89,17 +90,15 @@ nickname: ['机器人昵称']
 
 成员需要至少 1 级权限。管理员需要至少 3 级权限和有效消息 ID，配置了 `admins` 时还须在名单内。
 
-| 操作人 | 发送指令 | 预期结果 |
+| 检查项 | 发送指令 | 预期结果 |
 | --- | --- | --- |
-| 成员 | `/steam help`、`/steam config` | 看到分组指令、本群监控状态和 Steam API 未配置提示 |
-| 成员 | `/steam addid 12345678` | 无权添加玩家 |
-| 管理员 | `/steam addid 12345678` | 好友码转换为 SteamID64，提示暂不轮询 |
-| 成员 | `/steam list text` | 看到本群名单，尚未获取玩家状态 |
-| 管理员 | `/steam delid 12345678` | 移除演示玩家，再用 `/steam list` 确认名单 |
+| 指令与权限 | `/steam help`、`/steam config` | 查看自己可用的指令和本群监控状态 |
+| 商店图片 | `/steam game 264710` | 开启图片且渲染成功时，只收到《深海迷航》详情图 |
+| 查价与选项 | `/steam price 深海迷航` | 有多个候选时按编号选择。出图后，已确认 AppID 的结果会附带商店链接 |
 
 ### 3. 添加获授权的玩家
 
-在宿主私有配置中填入 [Steam Web API Key](https://steamcommunity.com/dev/apikey)（`steam_api_key`），允许测试实例访问所需的服务。在目标群发送 `/steam addid <玩家ID>`。下面几种格式任选一种，尖括号内的内容请换成实际值。
+确认已在宿主私有配置中填写 `steam_api_key`，且宿主能访问 Steam Web API。在目标群发送 `/steam addid <玩家ID>`。下面几种格式任选一种，尖括号内的内容请换成实际值。
 
 | 输入类型 | 指令格式 |
 | --- | --- |
@@ -326,7 +325,7 @@ nickname: ['机器人昵称']
 
 - **自动识别**　常规入口只有一个可用实例时自动进入。多个实例首次访问时，请在顶部下拉框选择。切换前先保存修改，切换后回到概览，清空前一个实例的筛选、预览和未提交表单。
 - **记住选择**　成功加载后，当前浏览器会在该站点和页面路径下记住实例 ID。共用浏览器的用户会共用此偏好，每次进入仍需重新通过权限检查。禁用本地存储时可正常选择。
-- **直接打开**　例如 `/steam-monitor?instance=trial`。链接优先于浏览器记忆。指定的实例不可用时请重新选择。「刷新」会重新读取列表。若仍无法连接，请核实账号权限、插件状态和前后端版本，升级后可强制刷新浏览器。
+- **直接打开**　例如 `/steam-monitor?instance=default`。链接优先于浏览器记忆。指定的实例不可用时请重新选择。「刷新」会重新读取列表。若仍无法连接，请核实账号权限、插件状态和前后端版本，升级后可强制刷新浏览器。
 - **保持数据连续**　页面选择只决定接下来访问哪个实例。请勿修改宿主的 `instanceId` 来切换页面。页面仅发现同一 WebUI 下已注册的常规入口。聊天命令和工具仍按宿主作用域注册，多个实例需由宿主隔离命令、工具和机器人路由。
 
 ### 管理操作
@@ -371,7 +370,7 @@ nickname: ['机器人昵称']
 
 正常安装时会自动安装 `@resvg/resvg-js`。如果原生模块缺失或无法加载，插件会使用包内的 WebAssembly 渲染器。两种方式均可直接使用内置的基础中文字体，容器无需手动补装渲染依赖或系统字体。
 
-首次渲染时默认在后台下载并校验完整 CJK 字体包。`/steam fonts` 的数字只统计受管字体，显示 `0/5` 时内置字体仍可使用。`/steam fonts clean` 不会删除内置字体。请核实[素材来源和使用条件](NOTICE.md)，需要重试时执行 `/steam fonts download`。离线环境可将 `font_download_enabled` 设为 `false`。
+首次渲染时默认在后台下载并校验完整 CJK 字体包。`/steam fonts` 的数字只统计受管字体，显示 `0/5` 时内置字体仍可使用。`/steam fonts clean` 不会删除内置字体。请核实[素材来源和使用条件](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/NOTICE.md)，需要重试时执行 `/steam fonts download`。离线环境可将 `font_download_enabled` 设为 `false`。
 
 如需离线添加完整受管字体包，在宿主工作目录的 `data/steam-status-monitor/<instanceId>/fonts/<zip.sha256>/` 下放置已获授权的受管字体。目录名取自当前包 `lib/assets/manifest.json` 的 `zip.sha256`。按 `files` 逐个核对文件名、字节数 `size` 和 SHA-256。全部匹配后，在该目录写入 `.installed`，内容为 `zip.sha256` 的值，不加换行或 BOM。持久化实例数据目录，重载插件清除字体检测缓存，用 `/steam fonts` 核对当前实例为 `5/5`，再查价验证中文 PNG。
 
@@ -381,7 +380,7 @@ nickname: ['机器人昵称']
 
 ## 依赖与开发
 
-本次预发布仅提供 ChatLuna v2 安装包。目标宿主为 ChatLuna `2.0.0-alpha.0`。新版归档的真实消息平台、退群处理和完整部署流程仍需在目标环境验收。
+GitHub 正式版和 npm 包均面向 ChatLuna v2，目标宿主为 ChatLuna `2.0.0-alpha.0`。仓库保留独立 Koishi 适配器的源码和测试。
 
 | 组件 | 依赖或职责 |
 | --- | --- |
@@ -405,7 +404,7 @@ npm run test:ui
 ```
 
 - `check:public` 检查文档相对链接、版本和许可。`verify` 执行类型检查、构建和 Node 测试。
-- `test:package` 构建并在临时工程安装两个适配器。仅需打包时运行 `npm run pack:local`。本地 `dist/SHA256SUMS` 包含两个包，公开预发布的校验单仅含 ChatLuna 包。
+- `test:package` 构建并在临时工程安装两个适配器。仅需打包时运行 `npm run pack:local`。本地 `dist/SHA256SUMS` 包含两个包，GitHub 正式版的校验单仅含 ChatLuna 包。
 - `test:ui` 使用本机 Chrome 或 Edge，可用 `CHROME_PATH` 指定路径。预览输出到 `.temp/previews/`。
 - 可选运行 `npm run audit:astrbot -- "<本机 AstrBot 4.15.0 源码目录>"` 核对接口。常规构建和运行无需上游源码。
 
@@ -427,4 +426,4 @@ npm run test:ui
 
 本项目从 [Maoer 的 AstrBot Steam 状态监控插件](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor) 4.15.0 迁移而来，感谢上游作者和贡献者。各宿主的指令、配置和管理页差异见[接口对照](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/docs/compatibility.md)。
 
-[MIT 许可](LICENSE) · [代码和素材来源](NOTICE.md)
+[MIT 许可](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/LICENSE) · [代码和素材来源](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/blob/main/NOTICE.md)

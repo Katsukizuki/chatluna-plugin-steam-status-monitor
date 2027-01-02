@@ -1,9 +1,9 @@
-# Steam 状态监控 · Koishi · 0.4.0-rc.16.1
+# Steam 状态监控 · Koishi · 0.4.0-rc.16.2
 
 使用 Node.js 24 和 Koishi 4.18.11，peer 范围为 `^4.18.10`。在独立 Koishi 工程安装本地 tgz，先启用支持的数据库驱动。以下命令假设安装包位于当前目录，示例使用文件 SQLite。
 
 ```sh
-npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
+npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.16.2.tgz
 ```
 
 在已有数据库的宿主中启用 `steam-status-monitor`，或按以下 CommonJS 示例注册一次。

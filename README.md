@@ -5,11 +5,11 @@
 
 在群里发送 `/steam list` 查看谁正在玩游戏，发送 `/steam rank 7` 查看近七天的游玩时长，或用 `/steam price 深海迷航` 查询现价、历史低价和地区价差。管理员可以为每个群单独开启游戏、成就和入库提醒。
 
-**正式版 [v0.4.0-rc.16.1](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.1)** 适配 ChatLuna 2.0.0-alpha.5 的 WebUI 和凭据服务，兼容旧服务名。首次出图默认从华为下载 HarmonyOS Sans SC，安装包不再内置字体。版本号保留 `rc.16.1` 后缀，npm 的 `latest` 和 `rc` 均指向此版。
+**正式版 [v0.4.0-rc.16.2](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.2)** 最低要求为 ChatLuna 2.0.0-alpha.5 和 Cordis 4.0.0-rc.16。首次出图默认从华为下载 HarmonyOS Sans SC，安装包不再内置字体。版本号保留 `rc.16.2` 后缀，npm 的 `latest` 和 `rc` 均指向此版。
 
 > **启用前请阅读字体许可。** 图片使用 HarmonyOS Sans SC（Copyright 2021 Huawei Device Co., Ltd.）。首次出图默认从华为下载约 52.2 MB。下载、复制或使用即表示接受[华为官方字体包](https://developer.huawei.com/consumer/cn/design/resource-V1/)中简体中文目录的 `LICENSE.txt`。不同意请在启用前设 `font_download_enabled: false`，并避免使用或导入该字体。关闭下载不会禁用已有字体。详见[图片字体](#图片字体)。
 
-[快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [版本说明](docs/release-rc.16.1.md) · [升级与回退](MIGRATION.md)
+[快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [版本说明](docs/release-rc.16.2.md) · [升级与回退](MIGRATION.md)
 
 > **从旧版升级前，请核对各群的推送开关和账号绑定。** 旧的观察模式和试点名单不再限制投递。已开启监控的群会按原订阅接收推送。部分旧绑定会自动生效，详情见[升级指南](MIGRATION.md)。
 
@@ -28,7 +28,7 @@
 
 ### 1. 安装插件
 
-使用 Node.js 24 或更高版本，以及支持 ESM、Cordis 4 的 ChatLuna v2。宿主需提供 `model`、`database`、`koishi` 和 `satori` 服务。`koishi` 是宿主的命令服务，无需另装 Koishi 版插件。
+请使用 Node.js 24 或更高版本，宿主版本须满足 ChatLuna `^2.0.0-alpha.5` 和 Cordis `^4.0.0-rc.16`。宿主需提供 `model`、`database`、`koishi` 和 `satori` 服务。`koishi` 是宿主的命令服务，无需另装 Koishi 版插件。
 
 #### 通过 npm 安装已发布版本
 
@@ -39,27 +39,27 @@ npm install chatluna-plugin-steam-status-monitor
 npm ls chatluna-plugin-steam-status-monitor --depth=0
 ```
 
-若要与 GitHub 正式版附件保持相同版本，改用以下命令固定安装 rc.16.1。
+若要与 GitHub 正式版附件保持相同版本，改用以下命令固定安装 rc.16.2。
 
 ```sh
-npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.16.1
+npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.16.2
 ```
 
 如果宿主使用 Yarn，请沿用项目的包管理器和锁文件。Docker 部署时，将依赖写入镜像构建所用的项目清单，并持久化配置、数据库和插件数据目录，避免重建容器后丢失依赖或数据。
 
 #### 从 GitHub 安装
 
-从 [v0.4.0-rc.16.1 正式发布页](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.1) 下载 [ChatLuna 安装包](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.1/chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.1/SHA256SUMS)。把两个文件放在同一目录，使用 `sha256sum -c SHA256SUMS` 校验，或在 PowerShell 中执行以下命令并对照清单。
+从 [v0.4.0-rc.16.2 正式发布页](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.2) 下载 [ChatLuna 安装包](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.2/chatluna-plugin-steam-status-monitor-0.4.0-rc.16.2.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.2/SHA256SUMS)。把两个文件放在同一目录，使用 `sha256sum -c SHA256SUMS` 校验，或在 PowerShell 中执行以下命令并对照清单。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.16.2.tgz
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
-确认文件名和 SHA-256 与发布页一致后，将 `.tgz` 放到 ChatLuna 应用根目录并执行以下命令。该清单只适用于 GitHub 的 rc.16.1 附件。
+确认文件名和 SHA-256 与发布页一致后，将 `.tgz` 放到 ChatLuna 应用根目录并执行以下命令。该清单只适用于 GitHub 的 rc.16.2 附件。
 
 ```sh
-npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
+npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.16.2.tgz
 ```
 
 #### 配置并加载插件
@@ -393,7 +393,7 @@ Docker 用户请持久化实例数据目录。受管文件保存在 `fonts/<ZIP 
 
 | 组件 | 依赖或职责 |
 | --- | --- |
-| [ChatLuna 适配器](packages/chatluna/src/index.ts) | Cordis `^4.0.0-rc.12`。按需使用 `@chatluna/schema`、`@chatluna/tool`、`@chatluna/ui-server`，可选 peer 版本范围均为 `^2.0.0-alpha.0` |
+| [ChatLuna 适配器](packages/chatluna/src/index.ts) | ChatLuna `^2.0.0-alpha.5`、Cordis `^4.0.0-rc.16`。按需使用 `@chatluna/schema`、`@chatluna/tool`、`@chatluna/ui-server`，可选 peer 版本范围均为 `^2.0.0-alpha.0` |
 | [运行库](packages/chatluna/package.json) | `fflate ^0.8.2`、`socks ^2.8.11`、`undici ^7.30.5`。图片渲染使用 `@resvg/resvg-js ^2.6.2`，内置 WebAssembly 备用渲染器 |
 | `packages/core/`、`packages/runtime/` | 配置校验、玩家状态、轮询、通知、排行、游戏库及图片渲染 |
 | `client/`、`packages/importer/` | WebUI 管理页、旧数据检查与迁移 |

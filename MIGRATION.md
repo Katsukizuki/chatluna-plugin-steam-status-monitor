@@ -2,6 +2,10 @@
 
 [项目说明](README.md) · [AstrBot 4.15.0 数据迁移](docs/migration-cli.md) · [接口对照](docs/compatibility.md)
 
+## 升级到 rc.16.2
+
+请先确认宿主满足 ChatLuna `^2.0.0-alpha.5` 和 Cordis `^4.0.0-rc.16`，再更新插件。使用旧宿主时请先升级宿主。从 rc.16.1 升级无需迁移数据库或重新下载字体。
+
 ## 升级到 rc.16.1
 
 首次出图默认从华为下载 HarmonyOS Sans SC（约 52.2 MB）。下载、复制或使用即表示接受字体许可。启用前请阅读[字体说明](README.md#图片字体)。不接受时请提前设置 `font_download_enabled=false` 并避免使用该字体。此前显式关闭下载的配置继续生效。安装包已移除 Noto，原 CJK 镜像不再访问。纯图片推送和离线环境请先用 `/steam fonts download` 或 `/steam fonts import` 准备字体。

@@ -2,7 +2,7 @@
 
 该项目从 [Maoer 的 AstrBot Steam 状态监控插件](https://github.com/Maoer233/astrbot_plugin_steam_status_monitor) 4.15.0 迁移。保留上游 Copyright (c) 2025 Maoer 和随附 MIT 许可。这里的 TypeScript 实现面向 Koishi 与 ChatLuna，增加独立宿主适配、授权、持久队列、迁移和管理界面。接口对照与合成兼容性夹具基于该版本。
 
-## rc.16.1 分发范围
+## rc.16.2 分发范围
 
 - 开局短句 `lib/assets/abilities.txt` 由本项目重新编写，按根 MIT 许可分发。头像、无封面背景、状态标记和装饰由本项目的 SVG 绘制代码生成，同样适用 MIT。包内无旧词表、原版图像、截图和商标图档。
 - `lib/assets/resvg.cjs` 和 `lib/assets/resvg.wasm` 是 [@resvg/resvg-wasm 2.6.2](https://www.npmjs.com/package/@resvg/resvg-wasm/v/2.6.2) 的未修改文件，分别来自 `index.js` 和 `index_bg.wasm`。适用 [MPL 2.0](https://www.mozilla.org/MPL/2.0/)，对应源码可从 [resvg-js v2.6.2](https://github.com/yisibl/resvg-js/tree/9ca058462ac529120c8cc84ddcd6fef644cc5406) 获取。以上第三方文件分别沿用其许可。

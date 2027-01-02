@@ -1,6 +1,6 @@
 {
   "name": "chatluna-plugin-steam-status-monitor",
-  "version": "0.4.0-rc.16.1",
+  "version": "0.4.0-rc.16.2",
   "description": "Steam 状态监控与个人游戏库查询（ChatLuna v2）",
   "type": "module",
   "exports": {
@@ -48,8 +48,8 @@
     "@chatluna/schema": "^2.0.0-alpha.0",
     "@chatluna/tool": "^2.0.0-alpha.0",
     "@chatluna/ui-server": "^2.0.0-alpha.0",
-    "chatluna": "^2.0.0-alpha.0",
-    "cordis": "^4.0.0-rc.12"
+    "chatluna": "^2.0.0-alpha.5",
+    "cordis": "^4.0.0-rc.16"
   },
   "peerDependenciesMeta": {
     "chatluna": {

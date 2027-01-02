@@ -56,18 +56,18 @@ function money(str = '暂无') {
 }
 const yuan = (cents: number) => '¥' + (cents / 100).toFixed(2).replace(/\.?0+$/, '')
 
-// Widths in thousandths of an em for printable ASCII in the bundled Noto Sans Hans.
+// Advance widths in thousandths of an em for HarmonyOS Sans SC Regular.
 // Treat the remaining characters as full width and keep Latin words together.
 const ascii = [
-  224,323,475,555,555,921,680,278,338,338,467,555,278,347,278,392,
-  555,555,555,555,555,555,555,555,555,555,278,278,555,555,555,474,
-  946,607,657,638,687,588,552,689,728,293,536,646,542,812,722,742,
-  632,742,635,597,599,721,575,878,573,531,603,338,392,338,555,559,
-  606,564,618,509,620,554,325,563,607,275,275,552,285,926,611,606,
-  620,620,388,468,377,607,521,802,498,521,474,338,269,338,555,
+  270,235,343,645,570,771,706,187,344,344,430,570,241,488,231,390,
+  570,570,570,570,570,570,570,570,570,570,255,265,570,570,570,432,
+  975,664,651,651,714,596,565,700,745,263,457,678,566,864,740,763,
+  594,763,642,573,568,731,658,966,658,616,576,344,390,344,472,414,
+  302,546,607,493,607,547,344,607,580,241,240,523,239,854,580,591,
+  607,607,374,455,368,581,515,779,497,520,474,369,183,369,570,
 ]
 function measure(s: string, size: number) {
-  return Math.ceil(Array.from(s).reduce((n, c) => n + (c === '¥' ? 555 : ascii[c.charCodeAt(0)-32] ?? 1000), 0) * size / 1000)
+  return Math.ceil(Array.from(s).reduce((n, c) => n + (c === '¥' ? 570 : ascii[c.charCodeAt(0)-32] ?? 1000), 0) * size / 1000)
 }
 function descriptionLines(value: string, room: number, size: number, count: number) {
   const lines: string[] = []

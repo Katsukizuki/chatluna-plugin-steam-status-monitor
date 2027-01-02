@@ -1,37 +1,27 @@
 {
-  "schema_version": 1,
-  "pack_version": "fonts-bundle",
+  "schema_version": 2,
+  "pack_version": "HarmonyOS-Sans-SC",
   "zip": {
-    "url": "https://github.com/Maoer233/astrbot_plugin_steam_status_monitor/releases/download/fonts-bundle/astrbot_plugin_steam_status_monitor-fonts.zip",
-    "sha256": "7383616aeb3b23a0450540006becb083b6dcd1902d51590c75140fec1b6a59d6",
-    "max_bytes": 83886080
+    "url": "https://developer.huawei.com/images/download/general/HarmonyOS-Sans.zip",
+    "sha256": "fb02c86e358cd9aad8d4dfa957ee502381e7ee2e94499a9133add4324b6ce69a",
+    "max_bytes": 52165952
   },
+  "directory": "HarmonyOS Sans/HarmonyOS_Sans_SC/",
   "files": [
     {
-      "name": "NotoSansHans-Regular.otf",
-      "sha256": "7db3c634bbd0301b3082a80ffcac2f422e8ef9ce0730f8b279c3e8f756598f68",
-      "size": 8364644
+      "name": "HarmonyOS_Sans_SC_Regular.ttf",
+      "size": 8261128,
+      "sha256": "297b088424be212207df2ce8b98e335468b782aa6b96832af0b8b773d711e2b1"
     },
     {
-      "name": "NotoSansHans-Medium.otf",
-      "sha256": "25033438cfa41f1873d4902b8555956557b765117756bcef96406e023e49578c",
-      "size": 8389940
+      "name": "HarmonyOS_Sans_SC_Bold.ttf",
+      "size": 8158996,
+      "sha256": "43a424b85e47fb53a17b3b32026a71801f86f8e022ca6798d186b47d39fa5f01"
     },
     {
-      "name": "MiSans-Regular.ttf",
-      "sha256": "6aa32ded55e110a95be10080e0c322f2382681cd581c5cbb24f4fd4ce96fbb08",
-      "size": 8073152
-    },
-    {
-      "name": "MiSans-Bold.ttf",
-      "sha256": "c01078cf5e0ca166672612e29ae8c94f3a6b224d047ffbf3801e33003051ec0e",
-      "size": 7959920
-    },
-    {
-      "name": "MiSans-Light.ttf",
-      "sha256": "3d8dde7ea7d675111c6883661548914bf1a79824a648394f461fef91c180b667",
-      "size": 8127308
+      "name": "LICENSE.txt",
+      "size": 32768,
+      "sha256": "b2ffec0e6269ee41c3b5fc0345ab37600b46d66ebea6c9c58ff37f517bdfa164"
     }
-  ],
-  "fallback_files": []
+  ]
 }

@@ -24,15 +24,22 @@ const source = `
         if (!fallback) throw error
       }
     }
+    // WASM has no system font discovery. Never return a PNG with missing labels.
+    if (fonts.length !== 2) throw new Error('no usable font')
     const { Resvg, initWasm } = require(fallback.module)
     await initWasm(readFileSync(fallback.wasm))
-    // WASM cannot discover system fonts. Keep one weight per worker to bound memory.
-    return { Resvg, font: { fontBuffers: [readFileSync(fallback.font)] } }
+    return { Resvg, font: { fontBuffers: fonts.map(path => readFileSync(path)) } }
   }
   renderer().then(({ Resvg, font }) => {
-    if (workerData.checkFonts) {
-      const probe = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24"><text x="2" y="18" font-family="MiSans,Noto Sans Hans,Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,sans-serif">游</text></svg>', { font })
-      if (!probe.getBBox()) throw new Error('no usable font')
+    if (workerData.checkFonts && !workerData.fonts.length) {
+      // A missing-glyph box has a bounding box too. Distinct Chinese characters
+      // must produce distinct ink before relying on the native system fonts.
+      const glyph = text => {
+        const probe = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="2" y="34" font-size="32" font-family="HarmonyOS Sans SC,Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,MiSans,Noto Sans Hans,sans-serif">' + text + '</text></svg>', { font })
+        if (!probe.getBBox()) throw new Error('no usable font')
+        return Buffer.from(probe.render().asPng())
+      }
+      if (glyph('游').equals(glyph('戏'))) throw new Error('no usable font')
     }
     const image = new Resvg(workerData.svg, { font }).render().asPng()
     parentPort.postMessage(image)
@@ -48,7 +55,7 @@ export class Cards {
   private generation = 0
   private checkedFonts?: string
   private readonly binary?: string
-  private readonly fallback?: { module: string, wasm: string, font: string }
+  private readonly fallback?: { module: string, wasm: string }
   private readonly abilities: string[] = []
   readonly fonts?: Fonts
   gameName?:(appid:string)=>Promise<string>
@@ -79,12 +86,11 @@ export class Cards {
       const fallback = {
         module: resolve(dir, 'assets/resvg.cjs'),
         wasm: resolve(dir, 'assets/resvg.wasm'),
-        font: resolve(dir, 'assets/NotoSansHans-Regular.otf'),
       }
       if (Object.values(fallback).every(existsSync)) this.fallback = fallback
       const asset = (name: string) => readFileSync(join(dir, 'assets', name), 'utf8').replace(/^\uFEFF/, '')
       this.fonts = new Fonts(resolve('data', 'steam-status-monitor', settings().instanceId, 'fonts'),
-        JSON.parse(asset('manifest.json')), settings(), request, this.fallback?.font)
+        JSON.parse(asset('manifest.json')), settings(), request)
       this.abilities = asset('abilities.txt').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
     }
   }
@@ -218,7 +224,7 @@ export class Cards {
     signal.throwIfAborted()
     const config = this.settings()
     // A cold font download may outlive the 14-second budget for a single image.
-    const fonts = await this.fonts?.paths(lifetime) || []
+    let fonts = await this.fonts?.paths(lifetime) || []
     const until = AbortSignal.any([signal, AbortSignal.timeout(5000)])
     const games = card.games.slice(0, 20), app = games[0]?.appid || ''
     const session = card.kind === 'start' || card.kind === 'end'
@@ -252,6 +258,8 @@ export class Cards {
     signal.throwIfAborted()
     const content = { ...localized, theme: card.theme || config.image_render_style, day, clock: card.clock || time.clock,
       note, onlineCount, playtimeHours, achievements, total: details?.size || card.total }
+    // The background install may have finished while remote artwork was loading.
+    if (!fonts.length && this.fonts) fonts = await this.fonts.paths(lifetime)
     const svg = layout(content, { covers, portrait, avatar, frame, rows, icons, steamList: config.enable_steam_style })
     try {
       return await this.png(svg, fonts, signal)

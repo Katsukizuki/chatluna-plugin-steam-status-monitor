@@ -139,8 +139,8 @@ test('Koishi 4.18 command parsing, @, authority, persistent off, three reloads',
 test('Cordis 4 with Minato 4 and a simulated v2 command provider', async t => {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  await ctx.plugin(Database).await()
-  await ctx.plugin(MemoryDriver, {}).await()
+  await ctx.plugin(Database)
+  await ctx.plugin(MemoryDriver, {})
   type Action = (args: { session: ChatSession }, input: string) => Promise<string>
   const actions = new Map<string, Action>()
   ctx.provide('koishi', {})
@@ -157,7 +157,7 @@ test('Cordis 4 with Minato 4 and a simulated v2 command provider', async t => {
   const session = { messageId: 'msg', user: { authority: 3 }, platform: 'mock', selfId: '514', guildId: group, channelId: group, isDirect: false, userId: '11' }
   for (let index = 0; index < 4; index++) {
     const fiber = ctx.plugin(chatluna, config)
-    await fiber.await()
+    await fiber
     assert.deepEqual([...actions.keys()], commandSpecs.map(c => c.path))
     const add = actions.get('steam.addid')!
     const help = actions.get('steam.help')!
@@ -196,8 +196,8 @@ test('Cordis 4 with Minato 4 and a simulated v2 command provider', async t => {
 test('Cordis routes only a live, scoped price reply before chat and ignores quoted text', async t => {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  await ctx.plugin(Database).await()
-  await ctx.plugin(MemoryDriver, {}).await()
+  await ctx.plugin(Database)
+  await ctx.plugin(MemoryDriver, {})
   ctx.provide('koishi', {})
   ctx.provide('satori', { bots: [] })
   let now = Date.now(), translations = 0
@@ -230,11 +230,13 @@ test('Cordis routes only a live, scoped price reply before chat and ignores quot
   }) })
   const fiber = ctx.plugin(chatluna, { instanceId: 'quoted', notify_send_image: false,
     itad_api_key: 'local-only', price_translation_model: 'provider:model-name' })
-  await fiber.await()
+  await fiber
   const session = { messageId: 'msg', user: { authority: 1 }, platform: 'onebot', selfId: '514',
     guildId: group, channelId: group, userId: '22', content: '<at id="514"/> 1',
     stripped: { content: '1', hasAt: true, appel: true }, quote: { content: '候选'.repeat(80) } }
-  const parse = (s: ChatSession) => ctx.bail('before-parse' as never, s.content, s)
+  const parse = (s: ChatSession) => (ctx as unknown as {
+    bail(event: 'before-parse', content: string | undefined, session: ChatSession): { steamPriceSelection: true } | undefined
+  }).bail('before-parse', s.content, s)
   assert.equal(parse(session), undefined)
   const list = await price({ session }, '中文标题')
   assert.match(list, /180 秒.*\n1\. Alpha\n2\. Beta/)
@@ -258,8 +260,8 @@ test('Cordis routes only a live, scoped price reply before chat and ignores quot
 
 test('price replies contain just a card and verified URL, with full text on renderer failure', async t => {
   const ctx = new Context()
-  await ctx.plugin(Database).await()
-  await ctx.plugin(MemoryDriver, {}).await()
+  await ctx.plugin(Database)
+  await ctx.plugin(MemoryDriver, {})
   t.mock.method(globalThis, 'fetch', async (url: URL) => {
     if (url.pathname === '/games/search/v1') return Response.json([{ id: 'a', title: 'Alpha',
       appid: url.searchParams.get('title') === 'Alpha' ? 42 : null }])
@@ -441,7 +443,8 @@ test('Koishi Console adds the built page, enforces signed-in auth and unregister
   assert.equal(Object.keys(service.entries).length, 0)
 })
 
-test('Cordis v2 UI contract with simulated SDK entry, authenticated actions and client-supplied authority ignored', async t => {
+for (const services of [['chatluna:webui'], ['chatluna_webui'], ['chatluna:webui', 'chatluna_webui']])
+test('Cordis v2 UI entry and authenticated actions via ' + services.join(' + '), async t => {
   const { registerHooks } = await import('node:module')
   const ctx = new Context()
   const hooks = registerHooks({
@@ -454,8 +457,8 @@ test('Cordis v2 UI contract with simulated SDK entry, authenticated actions and 
     },
   })
   t.after(async () => { hooks.deregister(); await ctx.fiber.dispose() })
-  await ctx.plugin(Database).await()
-  await ctx.plugin(MemoryDriver, {}).await()
+  await ctx.plugin(Database)
+  await ctx.plugin(MemoryDriver, {})
   ctx.provide('koishi', {})
   ctx.provide('satori', { bots: [] })
   Object.defineProperty(ctx, 'command', {value:()=>({action(){}})})
@@ -463,16 +466,17 @@ test('Cordis v2 UI contract with simulated SDK entry, authenticated actions and 
   ctx.provide('permissions', {levelOf: (id:string)=>id==='alice'?3:1})
   const actions=new Map<string, Function>()
   const entries:string[]=[]
-  ctx.provide('chatluna_webui', {
+  for (const service of services) ctx.provide(service, {
     entries: {},
     addEntry(files:{bundle:string}) {entries.push(files.bundle)},
     action(id:string, options:{authenticated:boolean}, fn:Function){
       assert.equal(options.authenticated,true)
+      assert.ok(!actions.has(id))
       actions.set(id,fn)
     },
   })
   const fiber=ctx.plugin(chatluna,{instanceId:'v2ui',font_download_enabled:false})
-  await fiber.await()
+  await fiber
   await new Promise(resolve=>setImmediate(resolve))
   assert.deepEqual(entries,['../dist/client.js'])
   const discover=actions.get('ssm.instances')!

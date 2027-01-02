@@ -144,6 +144,8 @@ export function mount(parent, send, single = false, discover) {
     keyEditor = r.keyEditor
     const d = r.delivery, stats = d.counters
     return `<section class="gap"><div class="line gap"><h2>运行设置</h2>${btn('settings','保存修改','primary')}</div>
+      <p class="settings-hint"><strong>图片字体 HarmonyOS Sans SC</strong> · Copyright 2021 Huawei Device Co., Ltd.<br>
+      默认首次出图从华为下载约 52.2 MB。下载、复制或使用即表示接受华为字体许可。请在启用前阅读<a href="https://developer.huawei.com/consumer/cn/design/resource-V1/" target="_blank" rel="noopener noreferrer">官方字体包</a>中的 LICENSE.txt。不同意请在宿主中提前关闭字体下载并避免使用该字体。</p>
       ${keyFields(r)}
       <p id="presence"></p><p class="settings-hint">${esc(r.font)}。${keyEditor?'':'密钥请在宿主的插件设置中配置。'}接口地址、代理、字体下载、查价翻译模型和 QQ 应用凭据请在宿主的「插件设置」中配置。普通设置可恢复为宿主值。</p></section>
       <section class="gap"><div class="line gap"><h3>部署与投递</h3>${chip(({live:'按群推送',observe:'仅观察',pilot:managed?'授权群自动播报':single?'单群自动播报':'试点'})[d.mode] + (d.open?'':' · 自动投递关闭'),!d.open)}</div>

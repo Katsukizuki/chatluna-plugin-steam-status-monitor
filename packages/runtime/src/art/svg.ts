@@ -65,7 +65,7 @@ export class Svg {
     if (h > 12000 || w * h > 8_000_000) throw Error('image budget exceeded')
     const { image: backdrop, saturation, opacity } = typeof background === 'object'
       ? background : { image: background, saturation: 1.25, opacity: .63 }
-    const families = glass || art.steamList && w === 400 ? 'HarmonyOS Sans SC,MiSans,Noto Sans Hans' : 'Noto Sans Hans,MiSans'
+    const families = 'HarmonyOS Sans SC,' + (glass || art.steamList && w === 400 ? 'MiSans,Noto Sans Hans' : 'Noto Sans Hans,MiSans')
     this.add('<svg width="'+w+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="'+families+',Microsoft YaHei,Noto Sans CJK SC,WenQuanYi Micro Hei,DejaVu Sans,sans-serif"><defs>')
     this.add('<linearGradient id="bg" x2="0" y2="1"><stop stop-color="'+top+'"/><stop offset="1" stop-color="'+bottom+'"/></linearGradient>')
     this.add('<linearGradient id="edge" x2=".42" y2="1"><stop stop-color="#fff" stop-opacity=".44"/><stop offset="1" stop-color="#dcf4ff" stop-opacity=".11"/></linearGradient>')

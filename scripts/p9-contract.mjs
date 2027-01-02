@@ -1,4 +1,16 @@
 import assert from 'node:assert/strict'
+import { copyFile, mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+
+export async function prepareFonts(invoke, instance) {
+  if (!process.env.SSM_HARMONY_ZIP) return process.env.SSM_WASM_ONLY !== '1'
+  const root = join('data', 'steam-status-monitor', instance, 'fonts')
+  await mkdir(root, { recursive: true })
+  await copyFile(process.env.SSM_HARMONY_ZIP, join(root, 'HarmonyOS-Sans.zip'))
+  assert.match(await invoke('steam fonts import'), /已启用 HarmonyOS Sans SC/)
+  assert.match(await invoke('steam fonts'), /已校验/)
+  return true
+}
 
 export async function checkOpeningImage(invoke) {
   const reply = await invoke('steam test_game_start_render 12345678 413150 glass')

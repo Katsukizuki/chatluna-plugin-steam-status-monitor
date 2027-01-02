@@ -93,8 +93,8 @@
 | `notify_quiet_hours` | 通知 | string | `"0,0"` | 即时 | 两整点 0–23，同值关闭，可跨午夜 |
 | `enable_proxy` | 连接 | bool | `false` | 部署 | 重建网络客户与请求池 |
 | `proxy_url` | 连接 | string | `""` | 凭据 | 可含认证信息，HTTP、HTTPS、SOCKS 按运行时验证 |
-| `font_download_enabled` | 字体 | bool | `true` | 部署 | 首次渲染时默认按清单下载并校验，离线环境可关闭 |
-| `font_pack_url` | 字体 | string | `""` | 部署 | 自定义必须 HTTPS，仍校验清单 |
+| `font_download_enabled` | 字体 | bool | `true` | 部署 | 首次渲染从华为下载 HarmonyOS Sans SC，关闭后可离线导入 |
+| `font_pack_url` | 字体 | string | `""` | 部署 | 旧配置兼容字段，已停用镜像下载 |
 | `font_download_timeout_sec` | 字体 | int | `600` | 部署 | 正整数秒，独立于状态请求 |
 | `steam_api_base` | 连接 | string | `""` | 部署 | Web API 基址，空值走官方 |
 | `steam_store_base` | 连接 | string | `""` | 部署 | 商店基址，空值走官方 |

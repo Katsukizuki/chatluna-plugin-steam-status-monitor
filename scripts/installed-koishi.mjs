@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { checkCommands, checkOpeningImage } from './p9-contract.mjs'
+import { checkCommands, checkOpeningImage, prepareFonts } from './p9-contract.mjs'
 import { checkTrial } from './p12-contract.mjs'
 const require=createRequire(import.meta.url)
 const { App }=require('koishi')
@@ -36,11 +36,13 @@ async function boot(database, options={}, init=false) {
 const main=await boot('a',{},true)
 try {
   assert.match(await main.call('steam addid 12345678 <at id="u1"/> Foo'),/已添加/)
-  assert.match(await main.call('steam list'), /(?:base64,|base64:\/\/)iVBOR/)
+  if (process.env.SSM_WASM_ONLY === '1') assert.match(await main.call('steam list'), /Foo/)
+  const png = await prepareFonts(main.call, 'probe')
+  if (png) assert.match(await main.call('steam list'), /(?:base64,|base64:\/\/)iVBOR/)
   await checkCommands(main.call)
-  await checkOpeningImage(main.call)
+  if (png) await checkOpeningImage(main.call)
   const image=await main.call('steam test_presence_render 12345678 online')
-  assert.match(image,/image\/png|base64|<img/)
+  assert.match(image,png ? /image\/png|base64|<img/ : /上线/)
   assert.equal((await main.rows('watch')).length,1)
   assert.equal((await main.rows('target'))[0].monitor,false)
 } finally {await main.close()}
@@ -51,7 +53,7 @@ for(let i=1;i<=3;i++) {
     assert.match(await next.call('steam list text',1),/Foo/)
   } finally {await next.close()}
 }
-console.log('Installed Koishi 4.18.11 + mock 2.6.6 + SQLite 4.7.0, worker PNG, 3 cold restarts OK')
+console.log('Installed Koishi 4.18.11 + mock 2.6.6 + SQLite 4.7.0, 3 cold restarts OK')
 
 const migrationFile=join(root,'before.ssm')
 const backup=await boot('a',{migrationMode:'backup',migrationFile})

@@ -1,6 +1,6 @@
 {
   "name": "koishi-plugin-steam-status-monitor",
-  "version": "0.4.0-rc.15",
+  "version": "0.4.0-rc.16.1",
   "main": "lib/index.cjs",
   "files": [
     "lib/index.cjs",
@@ -8,8 +8,6 @@
     "lib/assets/abilities.txt",
     "lib/assets/resvg.cjs",
     "lib/assets/resvg.wasm",
-    "lib/assets/NotoSansHans-Regular.otf",
-    "lib/assets/OFL.txt",
     "dist/index.js",
     "LICENSE",
     "README.md",

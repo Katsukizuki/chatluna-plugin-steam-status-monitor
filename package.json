@@ -1,7 +1,7 @@
 {
   "name": "steam-status-monitor-workspace",
   "private": true,
-  "version": "0.4.0-rc.15",
+  "version": "0.4.0-rc.16.1",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -32,7 +32,6 @@
     "check:public": "node scripts/check-public.mjs"
   },
   "devDependencies": {
-    "@embedpdf/fonts-sc": "1.0.0",
     "@koishijs/plugin-auth": "^4.1.7",
     "@koishijs/plugin-console": "^5.30.11",
     "@resvg/resvg-wasm": "2.6.2",

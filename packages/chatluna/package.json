@@ -1,6 +1,6 @@
 {
   "name": "chatluna-plugin-steam-status-monitor",
-  "version": "0.4.0-rc.15",
+  "version": "0.4.0-rc.16.1",
   "description": "Steam 状态监控与个人游戏库查询（ChatLuna v2）",
   "type": "module",
   "exports": {
@@ -18,7 +18,12 @@
       "optional": [
         "tools",
         "permissions",
+        "chatluna:webui",
+        "chatluna:config",
+        "chatluna:credentials",
         "chatluna_webui",
+        "chatluna_config",
+        "chatluna_credentials",
         "ai"
       ]
     }
@@ -30,8 +35,6 @@
     "lib/assets/abilities.txt",
     "lib/assets/resvg.cjs",
     "lib/assets/resvg.wasm",
-    "lib/assets/NotoSansHans-Regular.otf",
-    "lib/assets/OFL.txt",
     "dist/client.js",
     "LICENSE",
     "README.md",
@@ -42,9 +45,9 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "@chatluna/schema": "2.0.0-alpha.0",
-    "@chatluna/tool": "2.0.0-alpha.0",
-    "@chatluna/ui-server": "2.0.0-alpha.0",
+    "@chatluna/schema": "^2.0.0-alpha.0",
+    "@chatluna/tool": "^2.0.0-alpha.0",
+    "@chatluna/ui-server": "^2.0.0-alpha.0",
     "chatluna": "^2.0.0-alpha.0",
     "cordis": "^4.0.0-rc.12"
   },
@@ -64,7 +67,7 @@
   },
   "devDependencies": {
     "@minatojs/driver-memory": "4.0.0",
-    "cordis": "4.0.0-rc.15",
+    "cordis": "4.0.0-rc.16",
     "minato": "4.0.1"
   },
   "dependencies": {

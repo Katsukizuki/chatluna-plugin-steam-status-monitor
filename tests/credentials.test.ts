@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { credentialAdmin, credentialKeys } from '../packages/chatluna/src/credentials'
 import { steamClient } from '../packages/runtime/src/steam'
 
-function setup() {
+function setup(prefix = 'chatluna:') {
   const version = 'v1', revision = 'stamp'
   const old = { $credential: 'original' }
   const config: Record<string, unknown> = { theme: 'glass', sgdb_api_key: old }
@@ -29,7 +29,8 @@ function setup() {
       await save(out)
     },
   }
-  const ctx = { fiber: { entry }, get: (name: string) => name==='chatluna_config'?host:vault }
+  const services = new Map<string, unknown>([[prefix + 'config', host], [prefix + 'credentials', vault]])
+  const ctx = { fiber: { entry }, get: (name: string) => services.get(name) }
   const admin = credentialAdmin(ctx, {}, async (_,op,data) => {
     assert.equal(op,'ssm.settings_get')
     assert.deepEqual(data,{})
@@ -40,8 +41,9 @@ function setup() {
   return { vault, host, get, update, saved, old }
 }
 
-test('ChatLuna settings keep omitted credential references, store only rewritten values and never echo keys', async () => {
-  const { get, update, saved, old } = setup()
+for (const prefix of ['chatluna:', 'chatluna_'])
+test(prefix + ' settings preserve omitted references, store only rewritten values and never echo keys', async () => {
+  const { get, update, saved, old } = setup(prefix)
   const result = await get()
   assert.deepEqual(result.result, { steam:true, itad:false, sgdb:true, keyEditor:{ revision:'stamp',saved:['sgdb_api_key'] } })
   const output = await update({ steam_api_key:'A'.repeat(32), itad_api_key:'fake-key', sgdb_api_key:'   ' })
@@ -90,4 +92,33 @@ test('Steam requests after rotation use the current key for summaries, achieveme
   await client.achievements!('1','42',signal)
   await client.achievementDetails!('42',signal)
   assert.deepEqual(seen,['one','two','two','two'])
+})
+
+test('rc.16 resolves only the current fiber and awaits its per-file revision for writes', async () => {
+  const fiber = {}
+  const saved: unknown[] = []
+  const config = {
+    tree: () => [fiber, {}].reverse().map((owner, index) => ({
+      id: 'plugins:' + index, spec: { fiber: owner }, options: { config: { instanceId: 'test' + index } },
+    })),
+    async fileStamp(id: string) { assert.equal(id, 'plugins:1'); return 'file-version' },
+    async save(input: unknown) { saved.push(input) },
+  }
+  const vault = {
+    available: true,
+    async withRewrite({ values }: { values: object }, save: (input: object) => Promise<void>) {
+      await save({ ...values, itad_api_key: { $credential: 'opaque' } })
+    },
+  }
+  const services = new Map<string, unknown>([['chatluna:config', config], ['chatluna:credentials', vault]])
+  const ctx = { fiber, get: (key: string) => services.get(key) }
+  const admin = credentialAdmin(ctx, {}, async () => ({ version: 'v1', result: {} }))
+  assert.deepEqual((await admin('u', 'ssm.settings_get', {})).result, { keyEditor: { revision: 'file-version', saved: [] } })
+  const patch = { version: 'v1', revision: 'file-version', patch: { itad_api_key: 'test-only' } }
+  assert.ok((await admin('u', 'ssm.credentials_update', patch)).result)
+  assert.deepEqual(saved, [{ id: 'plugins:1', by: 'webui:u', revision: 'file-version',
+    options: { config: { instanceId: 'test1', itad_api_key: { $credential: 'opaque' } } } }])
+  ctx.fiber = {}
+  assert.ok((await admin('u', 'ssm.credentials_update', patch)).error)
+  assert.equal(saved.length, 1)
 })

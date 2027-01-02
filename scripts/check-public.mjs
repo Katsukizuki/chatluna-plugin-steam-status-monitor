@@ -8,6 +8,7 @@ const files = new Map()
 async function walk(dir='') {
   for (const item of await readdir(dir || '.', { withFileTypes:true })) {
     const name = posix.join(dir,item.name)
+    if (name === '.git' && item.isFile()) continue // Linked Git worktree metadata
     if (item.isDirectory() && ['.git','node_modules','dist','.temp','.cache','coverage'].includes(item.name)) continue
     if (/^packages\/[^/]+\/lib$/.test(name)) continue
     if (item.isDirectory()) { await walk(name); continue }

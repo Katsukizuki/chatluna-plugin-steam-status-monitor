@@ -1,23 +1,14 @@
 import { build } from 'esbuild'
 import { mkdir, copyFile, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { createHash } from 'node:crypto'
+import { join } from 'node:path'
 
 const require = createRequire(import.meta.url)
-const fontRoot = join(dirname(require.resolve('@embedpdf/fonts-sc')), '..')
-const fontName = 'NotoSansHans-Regular.otf'
-const fontFile = join(fontRoot, 'fonts', fontName)
-const manifest = JSON.parse(await readFile('assets/manifest.json', 'utf8'))
-if (createHash('sha256').update(await readFile(fontFile)).digest('hex') !== manifest.files.find(f => f.name === fontName)?.sha256)
-  throw Error('Bundled font does not match the managed font manifest')
 const assets = {
   'manifest.json': 'assets/manifest.json',
   'abilities.txt': 'assets/abilities.txt',
   'resvg.cjs': require.resolve('@resvg/resvg-wasm'),
   'resvg.wasm': require.resolve('@resvg/resvg-wasm/index_bg.wasm'),
-  [fontName]: fontFile,
-  'OFL.txt': join(fontRoot, 'LICENSE'),
 }
 
 await mkdir('dist', { recursive: true })

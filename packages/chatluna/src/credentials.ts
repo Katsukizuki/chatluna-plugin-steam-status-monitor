@@ -1,13 +1,15 @@
 // Entered through the authenticated level-3 WebUI action. Keep keys out of monitor state.
 type Data = Record<string, unknown>
 type Admin = (user: string, op: string, data: unknown) => Promise<{ result?: unknown, error?: string, version?: string }>
+interface Entry { id: string, options: { config?: Data }, spec?: { fiber?: object } }
 interface Host {
-  fiber?: { entry?: { id: string, options: { config?: Data } } }
-  get(name: 'chatluna_config'): {
-    fileStamp(): string
+  fiber?: { entry?: Entry }
+  get(name: 'chatluna:config' | 'chatluna_config'): {
+    tree?(): Entry[]
+    fileStamp(id?: string): string | Promise<string>
     save(input: { id: string, options: { config: Data }, by: string, revision: string }): Promise<void>
   } | undefined
-  get(name: 'chatluna_credentials'): {
+  get(name: 'chatluna:credentials' | 'chatluna_credentials'): {
     available: boolean
     withRewrite(input: { schema: unknown, document: Data, values: Data }, save: (values: Data) => Promise<void>): Promise<void>
   } | undefined
@@ -25,11 +27,15 @@ export function credentialAdmin(context: unknown, schema: unknown, admin: Admin)
     const current = await admin(user, 'ssm.settings_get', writing ? {} : data)
     if (current.error || !record(current.result)) return current
     try {
-      const entry = ctx.fiber?.entry
-      const config = entry && ctx.get('chatluna_config')
-      const vault = entry && ctx.get('chatluna_credentials')
+      const config = ctx.get('chatluna:config') ?? ctx.get('chatluna_config')
+      const vault = ctx.get('chatluna:credentials') ?? ctx.get('chatluna_credentials')
+      // rc.16 associates the running fiber with a declaration in the include tree.
+      // Never select by package name: multiple instances may belong to different files.
+      const fiber = ctx.fiber
+      const entry = fiber && (fiber.entry ?? config?.tree?.().find(item => item.spec?.fiber === fiber))
       if (!entry?.id || !config || !vault?.available) return writing ? { error: 'ChatLuna 凭据服务不可用。' } : current
-      const revision = config.fileStamp()
+      const revision = await config.fileStamp(entry.id)
+      if (!revision || typeof revision !== 'string') throw Error('missing revision')
       const document = entry.options.config ?? {}
       if (!writing) {
         const saved = credentialKeys.filter(k => !!document[k])

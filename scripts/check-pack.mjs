@@ -17,7 +17,7 @@ for (const host of ['chatluna', 'koishi']) {
   const name = pkg.name + '-' + pkg.version + '.tgz'
   const file = resolve('dist', name)
   const files = execFileSync('tar', ['-tf', file], { encoding: 'utf8' }).trim().split(/\r?\n/).sort()
-  const assets = ['manifest.json', 'abilities.txt', 'resvg.cjs', 'resvg.wasm', 'NotoSansHans-Regular.otf', 'OFL.txt']
+  const assets = ['manifest.json', 'abilities.txt', 'resvg.cjs', 'resvg.wasm']
     .map(file => 'lib/assets/' + file)
   assert.deepEqual(files, ['LICENSE', 'NOTICE.md', 'README.md', pkg.main, host === 'chatluna' ? 'dist/client.js' : 'dist/index.js', ...assets, 'package.json'].map(path => 'package/' + path).sort())
   const dir = await mkdtempDisposable(resolve('dist', 'pack-'))

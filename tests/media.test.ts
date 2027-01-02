@@ -20,9 +20,16 @@ import { gameText, presenceText, caption } from '../packages/runtime/src/format'
 
 const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 const data = Buffer.from('test-only')
-const zip = zipSync({ 'fonts/Test.ttf': data })
-const spec = { zip: { url: 'https://example.invalid/fonts.zip', sha256: hash(zip), max_bytes: zip.length },
-  files: [{ name: 'Test.ttf', size: data.length, sha256: hash(data) }] }
+const directory = 'HarmonyOS Sans/HarmonyOS_Sans_SC/'
+const license = Buffer.from('test license')
+const names = ['HarmonyOS_Sans_SC_Regular.ttf', 'HarmonyOS_Sans_SC_Bold.ttf']
+const entries = { [directory + names[0]]: data, [directory + names[1]]: data, [directory + 'LICENSE.txt']: license }
+const zip = zipSync({ ...entries, '__MACOSX/._Regular.ttf': data, 'Other/LICENSE.txt': data })
+const spec = {
+  directory, zip: { url: 'https://example.invalid/official.zip', sha256: hash(zip), max_bytes: zip.length },
+  files: Object.entries(entries).map(([path, bytes]) => ({ name: path.slice(directory.length), size: bytes.length, sha256: hash(bytes) })),
+}
+
 const signal = new AbortController().signal
 test('default first render starts one verified font install and explicit opt-out starts none', async t => {
   const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-auto-font-'))
@@ -35,33 +42,37 @@ test('default first render starts one verified font install and explicit opt-out
   const fonts = new Fonts(dir.path, spec, configure(), get)
   await Promise.all([fonts.paths(signal), fonts.paths(signal)])
   const paths = await fonts.waitForInstall(signal)
-  assert.equal(paths.length, 1)
+  assert.equal(paths.length, 2)
   assert.deepEqual(await readFile(paths[0]), data)
   assert.deepEqual(await new Fonts(dir.path, spec, configure(), get).paths(signal), paths)
   assert.equal(requests, 1)
 })
 
-test('bundled font is immediately available through download, clean and explicit opt-out', async t => {
-  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-bundled-font-'))
+test('cold download runs once after a failed request and manual retry can install it', async t => {
+  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-retry-font-'))
   t.after(() => dir.remove())
-  const bundled = join(dir.path, 'bundled.otf')
-  await writeFile(bundled, data)
-  const response = Promise.withResolvers<Response>()
   let requests = 0
-  const fonts = new Fonts(dir.path, spec, configure(), async () => { requests++; return response.promise }, bundled)
-  assert.deepEqual(await fonts.paths(signal), [bundled])
-  response.resolve(new Response(new Uint8Array(zip)))
-  assert.deepEqual(await fonts.waitForInstall(signal), [join(dir.path, spec.zip.sha256, 'Test.ttf')])
+  const fonts = new Fonts(dir.path, spec, configure(), async () =>
+    ++requests === 1 ? new Response(null, { status: 503 }) : new Response(new Uint8Array(zip)))
+  assert.deepEqual(await fonts.paths(signal), [])
+  assert.deepEqual(await fonts.waitForInstall(signal), [])
+  assert.deepEqual(await fonts.paths(signal), [])
   assert.equal(requests, 1)
+  assert.match(await fonts.command('status', signal), /处理失败/)
+  await fonts.command('download', signal)
+  assert.equal((await fonts.paths(signal)).length, 2)
+  assert.equal(requests, 2)
   await fonts.command('clean', signal)
-  fonts.configure(configure({ font_download_enabled: false }))
-  assert.deepEqual(await fonts.paths(signal), [bundled])
-  assert.deepEqual(await readFile(bundled), data)
-  assert.equal(requests, 1)
+  assert.deepEqual(await fonts.paths(signal), [])
+  assert.equal(requests, 2)
 })
 
-test('P7 font validation checks both digests, traversal, duplicates, size, and leaves non-managed files intact', async t => {
-  for (const bad of [zipSync({ '../Test.ttf': data }), zipSync({ 'a/Test.ttf': data, 'b/Test.ttf': data }), zipSync({ 'Test.ttf': Buffer.from('test-OHNO') })]) {
+test('P7 font validation checks both digests, wrong paths, size, and leaves non-managed files intact', async t => {
+  for (const bad of [
+    zipSync({ ['../' + names[0]]: data, [directory + names[1]]: data, [directory + 'LICENSE.txt']: license }),
+    zipSync({ ...entries, [directory + names[1]]: Buffer.from('test-OHNO') }),
+    zipSync({ ...entries, [directory + names[1]]: Buffer.from('tiny') }),
+  ]) {
     await assert.rejects(verifyZip(bad, { ...spec, zip: { ...spec.zip, sha256: hash(bad), max_bytes: bad.length } }))
   }
   await assert.rejects(verifyZip(zip, { ...spec, zip: { ...spec.zip, max_bytes: 1 } }))
@@ -86,6 +97,7 @@ test('P7 card family, escaping, portrait, classic list, plain request and cancel
   const types: Card['kind'][] = ['start', 'end', 'online', 'offline', 'rank', 'owned', 'achievement', 'list', 'blacklist', 'price', 'store']
   for (const kind of types) for (const theme of ['glass', 'classic']) {
     const svg = layout({ kind, theme, title: '<tag> & "abc"', games, lines: ['小白 · 正在玩<abc>'] }, { covers: [], steamList: true })
+    assert.match(svg, /font-family="HarmonyOS Sans SC,/)
     assert.ok(!svg.includes('<tag>') && !svg.includes('<abc>'))
     assert.equal(svg.split('>v' + workspace.version + '</text>').length, 2, theme + ' ' + kind)
     assert.ok(!svg.includes('v4.15.0'))
@@ -185,11 +197,58 @@ test('P7 cancelled font downloads are not installed, recovered requests can inst
   await assert.rejects(service.command('download',AbortSignal.abort()))
   assert.deepEqual(await readdir(tmp.path),[])
   await service.command('download',signal)
-  assert.equal((await service.paths(signal)).length,1)
+  assert.equal((await service.paths(signal)).length,2)
   const { steamClient } = await import('../packages/runtime/src/steam')
   const client = steamClient('testing-only',()=>0,async input=>{
     assert.match(String(input),/^https:\/\/example\.invalid\/prefix\/IPlayerService\/GetProfileItemsEquipped\//)
     return Response.json({response:{avatar_frame:{image_small:'images/items/123/frame.png'}}})
   },'https://example.invalid/prefix')
   assert.match(await client.frame!('76561197972611406',signal),/\/public\/images\/items\/123\/frame.png$/)
+})
+
+test('Harmony ignores old mirrors, keeps the license, survives restart and leaves no managed font on clean', async t => {
+  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-harmony-'))
+  t.after(() => dir.remove())
+  const requests: string[] = []
+  const create = () => new Fonts(dir.path, spec, configure({ font_pack_url: 'https://mirror.invalid/fonts' }),
+    async url => {
+      requests.push(String(url))
+      return new Response(new Uint8Array(zip))
+    })
+  const fonts = create()
+  await Promise.all([fonts.paths(signal), fonts.paths(signal)])
+  await fonts.idle()
+  assert.match(await fonts.command('harmony', signal), /HarmonyOS Sans SC/)
+  const path = join(dir.path, spec.zip.sha256)
+  assert.deepEqual(await fonts.paths(signal), names.map(name => join(path, name)))
+  assert.deepEqual((await readdir(path)).sort(), ['.installed', ...names, 'LICENSE.txt'].sort())
+  assert.deepEqual(await readFile(join(path, 'LICENSE.txt')), license)
+  const restarted = create()
+  assert.deepEqual(await restarted.paths(signal), await fonts.paths(signal))
+  await restarted.command('harmony', signal)
+  assert.deepEqual(requests, [spec.zip.url])
+  await restarted.command('harmony clean', signal)
+  assert.deepEqual(await restarted.paths(signal), [])
+})
+
+test('offline Harmony import checks the original archive, ignores unrelated paths and requires a valid license', async t => {
+  const dir = await mkdtempDisposable(join(tmpdir(), 'ssm-harmony-local-'))
+  t.after(() => dir.remove())
+  const create = () => new Fonts(dir.path, spec, configure({ font_download_enabled: false }),
+    async () => assert.fail('unexpected network access'))
+  const fonts = create()
+  await assert.rejects(fonts.command('harmony', signal), /禁止下载/)
+  const file = join(dir.path, 'HarmonyOS-Sans.zip')
+  await writeFile(file, data)
+  await assert.rejects(fonts.command('harmony import', signal))
+  assert.deepEqual(await fonts.paths(signal), [])
+  await writeFile(file, zip)
+  await fonts.command('import', signal)
+  assert.equal((await fonts.paths(signal)).length, 2)
+  await writeFile(join(dir.path, spec.zip.sha256, 'LICENSE.txt'), 'changed')
+  assert.deepEqual(await create().paths(signal), [])
+  await fonts.command('clean', signal)
+  assert.deepEqual(await readFile(file), Buffer.from(zip))
+  const missing = zipSync({ ...entries, [directory + 'LICENSE.txt']: data })
+  await assert.rejects(verifyZip(missing, { ...spec, zip: { ...spec.zip, sha256: hash(missing) } }))
 })

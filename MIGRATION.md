@@ -2,6 +2,10 @@
 
 [项目说明](README.md) · [AstrBot 4.15.0 数据迁移](docs/migration-cli.md) · [接口对照](docs/compatibility.md)
 
+## 升级到 rc.16.1
+
+首次出图默认从华为下载 HarmonyOS Sans SC（约 52.2 MB）。下载、复制或使用即表示接受字体许可。启用前请阅读[字体说明](README.md#图片字体)。不接受时请提前设置 `font_download_enabled=false` 并避免使用该字体。此前显式关闭下载的配置继续生效。安装包已移除 Noto，原 CJK 镜像不再访问。纯图片推送和离线环境请先用 `/steam fonts download` 或 `/steam fonts import` 准备字体。
+
 ## 从 rc.14 升级到 rc.15
 
 - **升级前逐群核对推送范围。** 常规入口已移除 `deliveryMode` 和 `pilotTargets`，旧配置即使保留也不再限发。旧版处于观察或试点模式时，先在管理页关闭不希望接收消息的群。已开启的群会在加载后按原订阅推送。新群需使用 `/steam on` 开启，`/steam off` 暂停本群推送。

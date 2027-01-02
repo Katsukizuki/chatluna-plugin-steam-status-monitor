@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 const env = { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' }
 if (!process.env.npm_execpath) throw Error('Run via npm run test:package')
 const hosts = {
-  chatluna: ['cordis@4.0.0-rc.15','minato@4.0.1','@minatojs/driver-memory@4.0.0'],
+  chatluna: ['cordis@4.0.0-rc.16','minato@4.0.1','@minatojs/driver-memory@4.0.0'],
   koishi: ['koishi@4.18.11','@koishijs/plugin-mock@2.6.6','@koishijs/plugin-database-sqlite@4.7.0'],
 }
 for (const [host, packages] of Object.entries(hosts)) for (const omit of [false, true]) {
@@ -31,6 +31,8 @@ for (const [host, packages] of Object.entries(hosts)) for (const omit of [false,
     const fromPlugin = createRequire(fromHost.resolve(manifest.name))
     assert.ok(fromPlugin.resolve('@resvg/resvg-js'))
     if (omit) assert.throws(() => fromPlugin('@resvg/resvg-js'), 'Expected no platform binding')
+    // Optional real ZIP stays outside the package. Exercise the no-font fallback as well.
+    env.SSM_WASM_ONLY = omit ? '1' : '0'
     console.log(host, filename, sha, omit ? 'WASM without optional bindings' : 'normal install')
     execFileSync(process.execPath,['check.mjs'],{cwd,env,stdio:'inherit',timeout:80000})
     if (omit) {

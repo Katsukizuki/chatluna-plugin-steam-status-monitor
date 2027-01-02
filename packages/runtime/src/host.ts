@@ -103,6 +103,10 @@ export function mount(raw: Partial<Config>, model: Model, database: Db, bots: ()
   let net = transport(config)
   const request:typeof fetch=(input,init)=>net.request(input,init)
   const steam = steamClient(() => config.steam_api_key, (): number => monitor.settings().retry_times, request, () => config.steam_api_base)
+  if (dir && config.font_download_enabled) {
+    warn('图片使用 HarmonyOS Sans SC。首次出图默认从华为下载约 52.2 MB，下载、复制或使用即表示接受字体许可。' +
+      '请阅读 https://developer.huawei.com/consumer/cn/design/resource-V1/ 字体包内的 LICENSE.txt。可提前设 font_download_enabled=false 禁止下载。')
+  }
   const cards = new Cards(request, () => ({ ...config, ...repo.read().settings.overrides }), steam, dir)
   const monitor: Monitor = new Monitor({
     config, repo, now: Date.now, warn,

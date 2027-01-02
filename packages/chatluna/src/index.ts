@@ -8,6 +8,11 @@ import { configure, type Config as Options } from '../../core/src/config'
 import { commandSpecs, mount, type ChatSession } from '../../runtime/src/host'
 import type { Db, Model } from '../../runtime/src/repository'
 
+function logger(ctx: Context): Pick<Console, 'warn' | 'debug'> {
+  const legacy = 'logger' in ctx ? (ctx as unknown as { logger?: Console }).logger : undefined
+  return ctx.get('std:logger') ?? legacy ?? console
+}
+
 export const name = 'steam-status-monitor'
 export const inject = ['model', 'database', 'koishi', 'satori']
 
@@ -109,18 +114,26 @@ function registerLibrary(ctx:Context,runtime:ReturnType<typeof mount>,route?:Liv
 
 export function apply(ctx: Context, config: Partial<Options> = {}) {
   const host = ctx as unknown as SatoriHost
-  const runtime = mount(config, host.model, host.database, () => host.satori.bots, msg => ctx.logger.warn(msg),
-    translator(ctx,()=>config.price_translation_model), import.meta.url.startsWith('file:') ? import.meta.dirname : undefined, message => ctx.logger.debug(message))
+  const runtime = mount(config, host.model, host.database, () => host.satori.bots, msg => logger(ctx).warn(msg),
+    translator(ctx,()=>config.price_translation_model), import.meta.url.startsWith('file:') ? import.meta.dirname : undefined, message => logger(ctx).debug(message))
   ctx.effect(() => () => runtime.dispose())
-  ctx.inject(['chatluna_webui', 'permissions'], async child => {
+  // Bind only once if the host exposes both names during migration.
+  let uiBound = false
+  for (const service of ['chatluna:webui', 'chatluna_webui']) {
+    ctx.inject([service, 'permissions'], child => registerUI(child, service))
+  }
+  async function registerUI(child: Context, service: string) {
     const uiModule = '@chatluna/ui-server'
     const [{ requireActionLevel }, { Schema }] = await Promise.all([import(uiModule), import(schemaModule)])
-    const ui = (child as unknown as { chatluna_webui: {
+    if (runtime.monitor.signal.aborted || child.fiber.isLive === false || uiBound) return
+    const ui = child.get(service) as {
       readonly entries: object
       addEntry(files: { baseUrl: string, source: string, bundle: string }): void
       action(id: string, options: { input: unknown, authenticated: true }, cb: (args: unknown, action: unknown) => Promise<unknown>): void
-    } }).chatluna_webui
-    if (runtime.monitor.signal.aborted) return
+    }
+    if (!ui) return
+    uiBound = true
+    child.effect(() => () => { uiBound = false })
     const id = runtime.monitor.deps.config.instanceId
     const authorize = (action: unknown) => requireActionLevel(child, action, 3)
     const admin = credentialAdmin(ctx, Config, (user, op, data) => runtime.admin(user, 3, op, data))
@@ -143,7 +156,7 @@ export function apply(ctx: Context, config: Partial<Options> = {}) {
         ui.addEntry({ baseUrl: import.meta.url, source: '../dist/client.js', bundle: '../dist/client.js' })
       },
     }))
-  })
+  }
   registerLibrary(ctx,runtime)
   // Resolve a pending number as a command before the chat middleware handles mentions.
   host.on('before-parse', (_content, session) => {
@@ -170,7 +183,7 @@ import { createPilot, type PilotContext, type PilotOptions } from '../../runtime
 export function mountPilot(ctx: Context, options: PilotOptions) {
   const host = ctx as unknown as SatoriHost
   const pilot = createPilot(ctx as unknown as PilotContext, options, () => host.satori.bots,
-    msg => ctx.logger.warn(msg), import.meta.dirname, false)
+    msg => logger(ctx).warn(msg), import.meta.dirname, false)
   ctx.effect(() => () => pilot.runtime.dispose())
   return pilot
 }
@@ -185,7 +198,7 @@ export function mountLive(ctx:Context, options:LiveOptions) {
   const managed=options.manageGroups && typeof ctx.inject==='function'
   const translate=managed?translator(ctx,()=>config?.price_translation_model):undefined
   const live=createLive(ctx as unknown as PilotContext,{...options,translate},()=>(ctx as unknown as SatoriHost).satori.bots,
-    msg=>ctx.logger.warn(msg),import.meta.dirname,false)
+    msg=>logger(ctx).warn(msg),import.meta.dirname,false)
   config=live.runtime.monitor.deps.config
   if(managed)registerLibrary(ctx,live.runtime,options.route)
   ctx.effect(()=>()=>live.dispose())

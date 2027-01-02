@@ -5,9 +5,11 @@
 
 在群里发送 `/steam list` 查看谁正在玩游戏，发送 `/steam rank 7` 查看近七天的游玩时长，或用 `/steam price 深海迷航` 查询现价、历史低价和地区价差。管理员可以为每个群单独开启游戏、成就和入库提醒。
 
-**正式版 [v0.4.0-rc.15](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.15)** 保留了版本号中的 `rc.15`。npm 的文档修订版 `0.4.0-rc.15.1` 只修订了 README 和包版本号，运行代码、依赖和内置资源与正式版相同。已安装 rc.15 的用户无需为此升级。
+**正式版 [v0.4.0-rc.16.1](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.1)** 适配 ChatLuna 2.0.0-alpha.5 的 WebUI 和凭据服务，兼容旧服务名。首次出图默认从华为下载 HarmonyOS Sans SC，安装包不再内置字体。版本号保留 `rc.16.1` 后缀，npm 的 `latest` 和 `rc` 均指向此版。
 
-[快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [版本说明](docs/release-rc.15.md) · [升级与回退](MIGRATION.md)
+> **启用前请阅读字体许可。** 图片使用 HarmonyOS Sans SC（Copyright 2021 Huawei Device Co., Ltd.）。首次出图默认从华为下载约 52.2 MB。下载、复制或使用即表示接受[华为官方字体包](https://developer.huawei.com/consumer/cn/design/resource-V1/)中简体中文目录的 `LICENSE.txt`。不同意请在启用前设 `font_download_enabled: false`，并避免使用或导入该字体。关闭下载不会禁用已有字体。详见[图片字体](#图片字体)。
+
+[快速上手](#快速上手) · [指令列表](#指令列表) · [配置项说明](#配置项说明) · [管理页](#webui-管理页) · [常见问题](#常见问题) · [版本说明](docs/release-rc.16.1.md) · [升级与回退](MIGRATION.md)
 
 > **从旧版升级前，请核对各群的推送开关和账号绑定。** 旧的观察模式和试点名单不再限制投递。已开启监控的群会按原订阅接收推送。部分旧绑定会自动生效，详情见[升级指南](MIGRATION.md)。
 
@@ -20,7 +22,7 @@
 | 游戏排行 | `/steam rank` 默认显示今日排行，支持昨日、近七天和自定义天数。可订阅昨日榜，在管理页查看甘特图和热力图。 |
 | 商店与查价 | `/steam game 264710` 查看游戏详情。查价支持游戏名和商店链接，出现多个候选时可在 180 秒内回复编号，`/steam px` 取首项。接入 IsThereAnyDeal（ITAD）后可查史低折扣和第三方报价，跨区对比支持人民币参考价。 |
 | 身份绑定与游戏库 | 管理员在后台保存绑定后立即生效。`/steam mygames` 可查看个人游戏库、最近入库或按名称检索。支持 ChatLuna 私聊工具查询、成就和新入库推送。 |
-| 指令与图片 | `/steam help` 按用途分组，只显示有权使用的指令。`game` 和 `rank` 成功出图时只发图片。通知可选图片、文字或图文，卡片支持毛玻璃和经典主题，内置备用渲染器和基础中文字体。 |
+| 指令与图片 | `/steam help` 按用途分组，只显示有权使用的指令。`game` 和 `rank` 成功出图时只发图片。通知可选图片、文字或图文，卡片支持毛玻璃和经典主题，内置备用渲染器，字体按需下载。 |
 
 ## 快速上手
 
@@ -28,7 +30,7 @@
 
 使用 Node.js 24 或更高版本，以及支持 ESM、Cordis 4 的 ChatLuna v2。宿主需提供 `model`、`database`、`koishi` 和 `satori` 服务。`koishi` 是宿主的命令服务，无需另装 Koishi 版插件。
 
-#### 通过 npm 安装
+#### 通过 npm 安装已发布版本
 
 在 ChatLuna 应用根目录执行以下命令。第一条安装 [npm 最新版](https://www.npmjs.com/package/chatluna-plugin-steam-status-monitor)，默认使用 `latest` 标签。第二条查看实际安装的版本。
 
@@ -37,34 +39,34 @@ npm install chatluna-plugin-steam-status-monitor
 npm ls chatluna-plugin-steam-status-monitor --depth=0
 ```
 
-若要与 GitHub 正式版附件保持相同版本，改用以下命令固定安装 rc.15。
+若要与 GitHub 正式版附件保持相同版本，改用以下命令固定安装 rc.16.1。
 
 ```sh
-npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.15
+npm install --save-exact chatluna-plugin-steam-status-monitor@0.4.0-rc.16.1
 ```
 
 如果宿主使用 Yarn，请沿用项目的包管理器和锁文件。Docker 部署时，将依赖写入镜像构建所用的项目清单，并持久化配置、数据库和插件数据目录，避免重建容器后丢失依赖或数据。
 
 #### 从 GitHub 安装
 
-从 [v0.4.0-rc.15 正式发布页](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.15) 下载 [ChatLuna 安装包](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.15/chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.15/SHA256SUMS)。把两个文件放在同一目录，使用 `sha256sum -c SHA256SUMS` 校验，或在 PowerShell 中执行以下命令并对照清单。
+从 [v0.4.0-rc.16.1 正式发布页](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/tag/v0.4.0-rc.16.1) 下载 [ChatLuna 安装包](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.1/chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz) 和 [SHA256SUMS](https://github.com/Katsukizuki/chatluna-plugin-steam-status-monitor/releases/download/v0.4.0-rc.16.1/SHA256SUMS)。把两个文件放在同一目录，使用 `sha256sum -c SHA256SUMS` 校验，或在 PowerShell 中执行以下命令并对照清单。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
+Get-FileHash -Algorithm SHA256 -LiteralPath .\chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
 Get-Content -LiteralPath .\SHA256SUMS
 ```
 
-确认文件名和 SHA-256 与发布页一致后，将 `.tgz` 放到 ChatLuna 应用根目录并执行以下命令。该清单只适用于 GitHub 的 rc.15 附件。
+确认文件名和 SHA-256 与发布页一致后，将 `.tgz` 放到 ChatLuna 应用根目录并执行以下命令。该清单只适用于 GitHub 的 rc.16.1 附件。
 
 ```sh
-npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.15.tgz
+npm install ./chatluna-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
 ```
 
 #### 配置并加载插件
 
 1. 在 ChatLuna 插件管理页添加 `chatluna-plugin-steam-status-monitor`。从外部补丁升级时，先备份数据库与配置，停用旧入口并等待卸载，再将原条目改为 npm 包名。保留原实例 ID、时区、凭据引用和群开关，无需重新导入数据库。
 2. 要监控玩家，在插件设置中填写 [Steam Web API Key](https://steamcommunity.com/dev/apikey)。[IsThereAnyDeal](https://isthereanydeal.com/apps/) 用于史低与第三方报价，[SteamGridDB](https://www.steamgriddb.com/profile/preferences/api) 用于补充封面，两者均为可选服务。
-3. 启用插件，用 `/steam help` 检查指令，用 `/steam config` 确认本群状态。正常安装会自动引入渲染依赖，首次出图默认在后台下载完整 CJK 字体包。下载完成前也能使用内置字体。
+3. 启用插件，用 `/steam help` 检查指令，用 `/steam config` 确认本群状态。正常安装会自动引入渲染依赖，首次出图默认在后台下载 HarmonyOS Sans SC。无可用中文字体时查询先返回文字。
 
 同一实例只启用一个入口。使用代码注册时，在已具备上述服务的 `ctx` 上调用以下代码，并跳过管理页的重复注册。
 
@@ -187,7 +189,7 @@ nickname: ['机器人昵称']
 | `/steam set <配置项> <值>` | 修改实例的普通设置，例如 `/steam set notify_quiet_hours 23,8` |
 | `/steam bl <AppID列表>` | 加入游戏黑名单并切换全局过滤模式。兼容 `/steam BL`。用 `list` 查看，`del <AppID列表>` 移除 |
 | `/steam style [主题]` | 查看或切换全局主题，例如 `/steam style classic` |
-| `/steam fonts` | 查看受管字体状态。追加 `download` 下载并校验，`clean` 只清理受管字体 |
+| `/steam fonts` | 查看受管字体状态。追加 `download` 下载鸿蒙字体，`import` 导入官方 ZIP，`clean` 清理受管字体 |
 | `/steam清除缓存` | 清理头像和封面等图片缓存，保留业务数据。指令中间没有空格 |
 | `/steam qq菜单同步`、`/steam qq菜单状态`、`/steam qq菜单删除` | 创建或更新、查询、删除受管的 [QQ 官方指令面板](#qq-官方指令面板) |
 
@@ -313,15 +315,26 @@ nickname: ['机器人昵称']
 | `steam_api_base`、`steam_store_base`、`sgdb_api_base`、`itad_api_base` | 空 | 默认使用各自的官方地址。自定义地址仅使用可信的 HTTPS 服务，不含凭据、查询参数或片段 |
 | `enable_proxy`、`proxy_url` | `false`、空 | 支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H 代理 |
 | `ssl_ca_file` | 空 | 可选的 PEM 格式 CA 证书文件路径 |
-| `font_download_enabled` | `true` | 首次渲染缺少受管字体时自动下载并校验 CJK 字体包。设为 `false` 禁止自动和手动下载，仍可使用内置和已安装字体 |
-| `font_pack_url`、`font_download_timeout_sec` | 空、`600` | 自定义 HTTPS 字体包地址及下载超时秒数，仍会校验字体清单 |
+| `font_download_enabled` | `true` | 首次渲染时自动下载并校验 HarmonyOS Sans SC。设为 `false` 禁止自动和手动下载，仍可离线导入和使用已有字体 |
+| `font_pack_url`、`font_download_timeout_sec` | 空、`600` | 旧镜像地址仅兼容配置，不再访问。字体下载超时为 1–3600 秒 |
 | `migrationMode`、`migrationFile`、`migrationDigest` | `none`、空、空 | 迁移或备份时按[离线迁移指南](docs/migration-cli.md)和[升级与回退指南](MIGRATION.md)设置 |
 
 </details>
 
+## 图片字体
+
+**HarmonyOS Sans SC** 由华为提供，适用 HarmonyOS Sans Fonts License Agreement。插件不包含任何字体文件。管理员请在启用前阅读[官方 ZIP](https://developer.huawei.com/images/download/general/HarmonyOS-Sans.zip)内的 `HarmonyOS Sans/HarmonyOS_Sans_SC/LICENSE.txt`。下载、复制或使用即表示接受协议。不同意请提前关闭下载并避免使用该字体。
+
+- **默认自动下载**　每个实例首次请求图片时，缺少完整受管字体就从华为下载一次。下载约 52.2 MB，校验 ZIP 和三个文件的大小与 SHA-256，原样保存简体中文 Regular、Bold 及 LICENSE.txt，约占 16.45 MB。并发请求共用同一任务，重启后复用已验证的文件。升级后请保留原配置与实例数据目录，重启宿主并刷新 WebUI。
+- **手动安装与重试**　执行 `/steam fonts download`，再用 `/steam fonts` 查看状态。下载失败不会在每条消息上反复重试。已有管理员指令 `/steam fonts harmony` 仍可使用。
+- **离线导入**　从[华为设计资源页](https://developer.huawei.com/consumer/cn/design/resource-V1/)下载原包，将未修改的 `HarmonyOS-Sans.zip` 放在宿主工作目录下的 `data/steam-status-monitor/<instanceId>/fonts/`，执行 `/steam fonts import`。关闭下载也可使用。导入成功后可自行移除 ZIP。
+- **移除**　`/steam fonts clean` 仅清理本实例受管的鸿蒙字体和对应许可。不会删除系统字体、旧版 CJK 缓存或手动放入的 ZIP。清理后当前运行期暂停自动下载，重启后按配置决定。原指令 `/steam fonts harmony import` 和 `/steam fonts harmony clean` 仍有效。
+
+Docker 用户请持久化实例数据目录。受管文件保存在 `fonts/<ZIP 的 SHA-256>/`。若华为更新原包，旧清单会拒绝校验不匹配的文件。已停用旧 CJK 包及其镜像下载，旧版缓存按原样保留。
+
 ## WebUI 管理页
 
-在 ChatLuna WebUI 打开「Steam 状态监控」（`/steam-monitor`）。需要 `chatluna_webui`、`permissions` 服务，并以至少 3 级权限登录。页面顶部会显示运行版本和当前实例 ID。
+在 ChatLuna WebUI 打开「Steam 状态监控」（`/steam-monitor`）。需要 `chatluna:webui`（旧版 `chatluna_webui`）和 `permissions` 服务，并以至少 3 级权限登录。页面顶部会显示运行版本和当前实例 ID。
 
 - **自动识别**　常规入口只有一个可用实例时自动进入。多个实例首次访问时，请在顶部下拉框选择。切换前先保存修改，切换后回到概览，清空前一个实例的筛选、预览和未提交表单。
 - **记住选择**　成功加载后，当前浏览器会在该站点和页面路径下记住实例 ID。共用浏览器的用户会共用此偏好，每次进入仍需重新通过权限检查。禁用本地存储时可正常选择。
@@ -332,7 +345,7 @@ nickname: ['机器人昵称']
 
 - 在「群与玩家」管理名单、批量导入和查看联动关系，在「身份绑定」添加、修改或解除绑定。后台新增的群初始停用。常规入口下，添加玩家后请在目标群发送 `/steam on` 核验并开启监控。
 - 在「推送」分别设置各群的监控、成就和昨日榜，切换排行共享范围前先核对接收群。
-- 在「设置」管理普通参数。宿主提供 `chatluna_config` 和可用的 `chatluna_credentials` 时，也可单独保存 Steam、SteamGridDB 和 ITAD 密钥。
+- 在「设置」管理普通参数。宿主提供 `chatluna:config` 和可用的 `chatluna:credentials`（旧版分别为 `chatluna_config` 和 `chatluna_credentials`）时，也可单独保存 Steam、SteamGridDB 和 ITAD 密钥。
 - 在「权限与诊断」检查指令权限和服务连接。在「概览」「甘特图」「热力图」查看玩家活跃时间和游玩分布。
 
 ### QQ 官方指令面板
@@ -368,11 +381,7 @@ nickname: ['机器人昵称']
 
 `/steam list` 和 `/steam alllist` 有玩家时默认发送图片，追加 `text` 可看文字。若只收到文字，请检查平台发图权限、插件日志和安装包内的 `lib/assets` 是否完整。商店详情、查价与排行还需打开 `notify_send_image`。关闭图片或渲染失败时回退为文字。
 
-正常安装时会自动安装 `@resvg/resvg-js`。如果原生模块缺失或无法加载，插件会使用包内的 WebAssembly 渲染器。两种方式均可直接使用内置的基础中文字体，容器无需手动补装渲染依赖或系统字体。
-
-首次渲染时默认在后台下载并校验完整 CJK 字体包。`/steam fonts` 的数字只统计受管字体，显示 `0/5` 时内置字体仍可使用。`/steam fonts clean` 不会删除内置字体。请核实[素材来源和使用条件](NOTICE.md)，需要重试时执行 `/steam fonts download`。离线环境可将 `font_download_enabled` 设为 `false`。
-
-如需离线添加完整受管字体包，在宿主工作目录的 `data/steam-status-monitor/<instanceId>/fonts/<zip.sha256>/` 下放置已获授权的受管字体。目录名取自当前包 `lib/assets/manifest.json` 的 `zip.sha256`。按 `files` 逐个核对文件名、字节数 `size` 和 SHA-256。全部匹配后，在该目录写入 `.installed`，内容为 `zip.sha256` 的值，不加换行或 BOM。持久化实例数据目录，重载插件清除字体检测缓存，用 `/steam fonts` 核对当前实例为 `5/5`，再查价验证中文 PNG。
+原生渲染器可以临时使用可用的系统中文字体。备用 WebAssembly 渲染器需要先安装受管字体。单次出图限时 14 秒，字体下载在后台继续。没有可用字体时，查询返回文字，自动推送按 `notify_send_text` 配置处理。只发图片的部署建议先手动安装或离线导入，再开启推送。用 `/steam fonts` 查看状态，见[图片字体](#图片字体)。
 
 **如何停用或迁移？**
 
@@ -380,11 +389,11 @@ nickname: ['机器人昵称']
 
 ## 依赖与开发
 
-GitHub 正式版和 npm 包均面向 ChatLuna v2，目标宿主为 ChatLuna `2.0.0-alpha.0`。仓库保留独立 Koishi 适配器的源码和测试。
+本版面向 ChatLuna v2，适配 `2.0.0-alpha.5` 的服务命名空间。仓库保留独立 Koishi 适配器的源码和测试。
 
 | 组件 | 依赖或职责 |
 | --- | --- |
-| [ChatLuna 适配器](packages/chatluna/src/index.ts) | Cordis `^4.0.0-rc.12`。按需使用 `@chatluna/schema`、`@chatluna/tool`、`@chatluna/ui-server`，版本均为 `2.0.0-alpha.0` |
+| [ChatLuna 适配器](packages/chatluna/src/index.ts) | Cordis `^4.0.0-rc.12`。按需使用 `@chatluna/schema`、`@chatluna/tool`、`@chatluna/ui-server`，可选 peer 版本范围均为 `^2.0.0-alpha.0` |
 | [运行库](packages/chatluna/package.json) | `fflate ^0.8.2`、`socks ^2.8.11`、`undici ^7.30.5`。图片渲染使用 `@resvg/resvg-js ^2.6.2`，内置 WebAssembly 备用渲染器 |
 | `packages/core/`、`packages/runtime/` | 配置校验、玩家状态、轮询、通知、排行、游戏库及图片渲染 |
 | `client/`、`packages/importer/` | WebUI 管理页、旧数据检查与迁移 |

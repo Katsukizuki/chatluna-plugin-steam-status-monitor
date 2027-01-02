@@ -1,9 +1,9 @@
-# Steam 状态监控 · Koishi · 0.4.0-rc.15
+# Steam 状态监控 · Koishi · 0.4.0-rc.16.1
 
 使用 Node.js 24 和 Koishi 4.18.11，peer 范围为 `^4.18.10`。在独立 Koishi 工程安装本地 tgz，先启用支持的数据库驱动。以下命令假设安装包位于当前目录，示例使用文件 SQLite。
 
 ```sh
-npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.15.tgz
+npm install koishi@4.18.11 @koishijs/plugin-database-sqlite@4.7.0 ./koishi-plugin-steam-status-monitor-0.4.0-rc.16.1.tgz
 ```
 
 在已有数据库的宿主中启用 `steam-status-monitor`，或按以下 CommonJS 示例注册一次。
@@ -21,7 +21,7 @@ app.plugin(steam, { instanceId: 'trial', timeZone: 'Asia/Shanghai' })
 - Steam 史低优先显示 ITAD 提供的有效正折扣。折扣缺失或为 0 时，先按当时的原价计算。若无法算出正折扣，只有史低与现价相同才沿用当前折扣，否则按同区、同币种的 Steam 现行原价估算。缺少可用依据时只显示史低金额。
 - 常规入口按群推送。已开启的群保留开启状态，旧的观察或试点设置不再限发，升级前请逐群核对。新群添加玩家后用 `/steam on` 开启，`/steam off` 暂停本群自动推送。
 - 首轮建立静默基线。主群与联动群分别开关。管理员权限覆盖整个实例。`steam rank_on all` 开启的是全局共享。不要混用不同信任域。提及绑定须由适配器提供结构化元素，点查限已订阅群。`steam mygames` 在群里执行会把结果发在群里。
-- 管理页 `/steam-monitor` 默认连接 default，示例需切换到 trial 并刷新。安装插件时会自动安装 `@resvg/resvg-js`。原生模块缺失时自动使用内置 WebAssembly 渲染器。包内附带基础中文字体，首次出图无需等待下载。首次渲染默认自动下载并校验中文字体，显式关闭时保留原设置。`/steam list` 默认出图，追加 `text` 看文字。缺少渲染器可保留文字，若关闭文字则出图失败时不补发。QQ 菜单默认禁用，仅做模拟验证。
+- 管理页 `/steam-monitor` 默认连接 default，示例需切换到 trial 并刷新。安装插件时会自动安装 `@resvg/resvg-js`。原生模块缺失时自动使用内置 WebAssembly 渲染器。包内无字体。首次渲染默认从华为下载 HarmonyOS Sans SC（约 52.2 MB）。下载、复制或使用即表示接受华为字体许可。启用前请阅读[官方字体包](https://developer.huawei.com/consumer/cn/design/resource-V1/)中的 LICENSE.txt。不同意请提前设置 `font_download_enabled=false` 并避免使用该字体。管理员可用 `/steam fonts download` 重试，或将原版 HarmonyOS-Sans.zip 放在实例 fonts 目录后用 `/steam fonts import` 离线导入。`/steam list` 默认出图，追加 `text` 看文字。缺少渲染器可保留文字，若关闭文字则出图失败时不补发。QQ 菜单默认禁用，仅做模拟验证。
 - 本包还导出 `createTrial`、`mountPilot` 和面向自建集成的 `mountLive`。每个实例只加载一个入口。`mountLive` 需独立实现路由和成员核验，空库首次启动会启用种子群、监控、成就及排行。受管新增群默认全关。不要在普通安装中一并启动。
 
 ## 停止和升级
